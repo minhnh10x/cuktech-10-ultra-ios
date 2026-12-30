@@ -1,0 +1,49 @@
+name: Publish IPA to GitHub Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "Workflow run ID containing Cuktech10Ultra-iOS-IPA artifact"
+        required: true
+      tag:
+        description: "Release tag name (e.g. v1.0.0)"
+        required: true
+        default: "v1.0.0"
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download built IPA from Actions Artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p dist
+          gh run download "${{ github.event.inputs.run_id }}" \
+            -R "${{ github.repository }}" \
+            -n Cuktech10Ultra-iOS-IPA \
+            -D dist
+          ls -lh dist/Cuktech10Ultra.ipa
+
+      - name: Create GitHub Release with Cuktech10Ultra.ipa
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ github.event.inputs.tag }}" dist/Cuktech10Ultra.ipa \
+            -R "${{ github.repository }}" \
+            --title "Cuktech 10 Ultra iOS ${{ github.event.inputs.tag }}" \
+            --notes "Ứng dụng iOS thuần SwiftUI kết nối trực tiếp BLE tới **Cuktech 10 Ultra nội địa** (\`njcuk.fitting.ad1204\` / \`AD1204U\`, PDID \`0x660E\`).
+
+          ### Tính năng chính
+          - Kết nối BLE 100% offline sau khi lấy 12-byte BLE Token (MiBLE Standard Auth HKDF-SHA256 + AES-128-CCM + MIoT-BLE Spec v2).
+          - Đăng nhập QR Xiaomi Cloud CN (\`api.io.mi.com\`) lấy MAC & BLE Token tự động, lưu an toàn trong iOS Keychain.
+          - Giám sát công suất thực 0–120W, 4 cổng độc lập (\`USB-C1/C2/C3/A\`), biểu đồ Swift Charts, tích lũy Wh, cảnh báo firmware \`< 2.1.2_0079\`.
+          - Điều khiển chế độ phân bổ công suất, bật/tắt & hẹn giờ từng cổng, dòng nhỏ USB-A 4h, màn hình TFT 1.57\", giao thức sạc nhanh (Spec v1/v2).
+
+          ### Cài đặt trên iPhone (iOS 16.0+)
+          Tải trực tiếp **Cuktech10Ultra.ipa** bên dưới và sideload bằng **SideStore**, **AltStore**, **Sideloadly**, **TrollStore** hoặc **ESign**."
