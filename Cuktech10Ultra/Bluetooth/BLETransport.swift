@@ -74,8 +74,9 @@ public protocol BLETransport: AnyObject, Sendable {
 // MARK: - CoreBluetooth Manager & Transport
 
 /// Shared CoreBluetooth scanner for discovering nearby Cuktech 10 Ultra (`0xFE95` / `0x660E`) chargers.
+/// Lazily initializes `CBCentralManager` only when scanning begins so cold app launch never triggers Bluetooth TCC prematurely.
 public final class CuktechBLEScanner: NSObject, CBCentralManagerDelegate {
-    private var centralManager: CBCentralManager!
+    private var centralManager: CBCentralManager?
     private let queue = DispatchQueue(label: "com.cuktech.ble.scanner")
     private var discoveredMap: [UUID: DiscoveredCharger] = [:]
     private var onUpdate: (([DiscoveredCharger]) -> Void)?
@@ -86,11 +87,24 @@ public final class CuktechBLEScanner: NSObject, CBCentralManagerDelegate {
 
     public override init() {
         super.init()
-        self.centralManager = CBCentralManager(delegate: self, queue: queue)
+    }
+
+    /// Must be called on `queue`.
+    private func getOrCreateCentralManager() -> CBCentralManager {
+        if let existing = centralManager {
+            return existing
+        }
+        let manager = CBCentralManager(
+            delegate: self,
+            queue: queue,
+            options: [CBCentralManagerOptionShowPowerAlertKey: true]
+        )
+        centralManager = manager
+        return manager
     }
 
     public func ensurePoweredOn(timeout: TimeInterval = 5.0) async throws {
-        let currentState = queue.sync { centralManager.state }
+        let currentState = queue.sync { getOrCreateCentralManager().state }
         if currentState == .poweredOn { return }
         if currentState == .unauthorized {
             throw BLETransportError.bluetoothUnavailable("Ứng dụng chưa được cấp quyền Bluetooth trong Cài đặt iOS")
@@ -104,7 +118,8 @@ public final class CuktechBLEScanner: NSObject, CBCentralManagerDelegate {
 
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
             queue.async {
-                if self.centralManager.state == .poweredOn {
+                let manager = self.getOrCreateCentralManager()
+                if manager.state == .poweredOn {
                     continuation.resume()
                     return
                 }
@@ -113,7 +128,8 @@ public final class CuktechBLEScanner: NSObject, CBCentralManagerDelegate {
                     if !self.stateWaiters.isEmpty {
                         let waiters = self.stateWaiters
                         self.stateWaiters.removeAll()
-                        let err = BLETransportError.bluetoothUnavailable(self.describeState(self.centralManager.state))
+                        let state = self.centralManager?.state ?? .unknown
+                        let err = BLETransportError.bluetoothUnavailable(self.describeState(state))
                         waiters.forEach { $0.resume(throwing: err) }
                     }
                 }
@@ -124,12 +140,13 @@ public final class CuktechBLEScanner: NSObject, CBCentralManagerDelegate {
     public func startScanning(onUpdate: @escaping ([DiscoveredCharger]) -> Void) async throws {
         try await ensurePoweredOn()
         queue.async {
+            let manager = self.getOrCreateCentralManager()
             self.discoveredMap.removeAll()
             self.onUpdate = onUpdate
             self.isScanning = true
 
             // Step 0: Include any 0xFE95 peripherals already connected at iOS system level
-            let osConnected = self.centralManager.retrieveConnectedPeripherals(withServices: [Self.fe95UUID])
+            let osConnected = manager.retrieveConnectedPeripherals(withServices: [Self.fe95UUID])
             for peripheral in osConnected {
                 let rawName = peripheral.name ?? "Thiết bị 0xFE95"
                 let lower = rawName.lowercased()
@@ -147,7 +164,7 @@ public final class CuktechBLEScanner: NSObject, CBCentralManagerDelegate {
             }
             self.emitSorted()
 
-            self.centralManager.scanForPeripherals(
+            manager.scanForPeripherals(
                 withServices: nil,
                 options: [CBCentralManagerScanOptionAllowDuplicatesKey: true]
             )
@@ -157,7 +174,7 @@ public final class CuktechBLEScanner: NSObject, CBCentralManagerDelegate {
     public func stopScanning() {
         queue.async {
             if self.isScanning {
-                self.centralManager.stopScan()
+                self.centralManager?.stopScan()
                 self.isScanning = false
             }
             self.onUpdate = nil

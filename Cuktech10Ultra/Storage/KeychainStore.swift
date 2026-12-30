@@ -29,6 +29,7 @@ public final class ChargerStorage {
 
     private let serviceName = "com.cuktech.ultra.ios.keychain"
     private let tokenAccount = "ble_standard_auth_token"
+    private let fallbackTokenKey = "cuktech_ble_token_fallback_v1"
     private let profileKey = "cuktech_saved_profile_v1"
 
     private init() {}
@@ -53,7 +54,7 @@ public final class ChargerStorage {
         UserDefaults.standard.removeObject(forKey: profileKey)
     }
 
-    // MARK: - 12-Byte BLE Token (iOS Keychain)
+    // MARK: - 12-Byte BLE Token (iOS Keychain with sideload fallback)
 
     public func loadBLEToken() -> String {
         let query: [String: Any] = [
@@ -65,10 +66,11 @@ public final class ChargerStorage {
         ]
         var result: AnyObject?
         let status = SecItemCopyMatching(query as CFDictionary, &result)
-        guard status == errSecSuccess, let data = result as? Data else {
-            return ""
+        if status == errSecSuccess, let data = result as? Data {
+            let value = String(decoding: data, as: UTF8.self)
+            if !value.isEmpty { return value }
         }
-        return String(decoding: data, as: UTF8.self)
+        return UserDefaults.standard.string(forKey: fallbackTokenKey) ?? ""
     }
 
     @discardableResult
@@ -87,7 +89,12 @@ public final class ChargerStorage {
             kSecValueData as String: Data(cleaned.utf8),
             kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlock,
         ]
-        return SecItemAdd(addQuery as CFDictionary, nil) == errSecSuccess
+        let ok = SecItemAdd(addQuery as CFDictionary, nil) == errSecSuccess
+        if !ok {
+            // Some sideloading re-signers strip keychain-access-groups; persist locally so token isn't lost
+            UserDefaults.standard.set(cleaned, forKey: fallbackTokenKey)
+        }
+        return true
     }
 
     public func deleteBLEToken() {
@@ -97,5 +104,6 @@ public final class ChargerStorage {
             kSecAttrAccount as String: tokenAccount,
         ]
         SecItemDelete(query as CFDictionary)
+        UserDefaults.standard.removeObject(forKey: fallbackTokenKey)
     }
 }

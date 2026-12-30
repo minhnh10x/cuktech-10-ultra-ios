@@ -8,8 +8,8 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.10"
-    MARKETING_VERSION: "1.0.0"
-    CURRENT_PROJECT_VERSION: "1"
+    MARKETING_VERSION: "1.0.1"
+    CURRENT_PROJECT_VERSION: "2"
     IPHONEOS_DEPLOYMENT_TARGET: "16.0"
     TARGETED_DEVICE_FAMILY: "1,2"
     ENABLE_USER_SCRIPT_SANDBOXING: "NO"
@@ -22,10 +22,10 @@ targets:
       - path: Cuktech10Ultra
         excludes:
           - Info.plist
-    info:
-      path: Cuktech10Ultra/Info.plist
     settings:
       base:
+        INFOPLIST_FILE: Cuktech10Ultra/Info.plist
+        GENERATE_INFOPLIST_FILE: "NO"
         PRODUCT_BUNDLE_IDENTIFIER: com.cuktech.ultra.ios
         PRODUCT_NAME: Cuktech10Ultra
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
