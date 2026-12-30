@@ -109,26 +109,28 @@ struct DeviceSetupView: View {
                             }
                         }
 
-                        HStack(spacing: 10) {
-                            Button {
-                                viewModel.saveCredentials(mac: macInput, token: tokenInput)
-                            } label: {
-                                Label("Lưu cấu hình", systemImage: "checkmark.shield.fill")
-                                    .font(.caption.weight(.semibold))
-                                    .frame(maxWidth: .infinity)
-                            }
-                            .buttonStyle(LiquidGlassButtonStyle(tint: .cyan, prominent: false))
+                        AdaptiveGlassContainer(spacing: 10) {
+                            HStack(spacing: 10) {
+                                Button {
+                                    viewModel.saveCredentials(mac: macInput, token: tokenInput)
+                                } label: {
+                                    Label("Lưu cấu hình", systemImage: "checkmark.shield.fill")
+                                        .font(.caption.weight(.semibold))
+                                        .frame(maxWidth: .infinity)
+                                }
+                                .adaptiveGlassButton(tint: .cyan, prominent: false)
 
-                            Button {
-                                viewModel.saveCredentials(mac: macInput, token: tokenInput)
-                                viewModel.connectRealDevice()
-                            } label: {
-                                Label("Kết nối ngay", systemImage: "bolt.horizontal.fill")
-                                    .font(.caption.weight(.semibold))
-                                    .frame(maxWidth: .infinity)
+                                Button {
+                                    viewModel.saveCredentials(mac: macInput, token: tokenInput)
+                                    viewModel.connectRealDevice()
+                                } label: {
+                                    Label("Kết nối ngay", systemImage: "bolt.horizontal.fill")
+                                        .font(.caption.weight(.semibold))
+                                        .frame(maxWidth: .infinity)
+                                }
+                                .adaptiveGlassButton(tint: .green, prominent: true)
+                                .disabled(tokenInput.trimmingCharacters(in: .whitespacesAndNewlines).count < 24)
                             }
-                            .buttonStyle(LiquidGlassButtonStyle(tint: .green, prominent: true))
-                            .disabled(tokenInput.trimmingCharacters(in: .whitespacesAndNewlines).count < 24)
                         }
                     }
                     .padding(16)
@@ -157,7 +159,7 @@ struct DeviceSetupView: View {
                             }
                             .frame(maxWidth: .infinity)
                         }
-                        .buttonStyle(LiquidGlassButtonStyle(tint: viewModel.isScanning ? .red : .cyan, prominent: true))
+                        .adaptiveGlassButton(tint: viewModel.isScanning ? .red : .cyan, prominent: true)
 
                         if let scanErr = viewModel.scanError {
                             Text(scanErr)
@@ -166,89 +168,92 @@ struct DeviceSetupView: View {
                         }
 
                         if !viewModel.discoveredChargers.isEmpty {
-                            VStack(spacing: 10) {
-                                ForEach(viewModel.discoveredChargers) { item in
-                                    let isSelected = viewModel.profile.peripheralUUID == item.id.uuidString
-                                    Button {
-                                        viewModel.selectDiscoveredCharger(item)
-                                        macInput = viewModel.profile.mac
-                                    } label: {
-                                        HStack(spacing: 12) {
-                                            Image(systemName: item.likelyCuktech10Ultra ? "bolt.batteryblock.fill" : "wave.3.right")
-                                                .foregroundColor(item.likelyCuktech10Ultra ? .cyan : .white.opacity(0.60))
-                                                .font(.title3)
-                                                .frame(width: 34, height: 34)
-                                                .background(
-                                                    (item.likelyCuktech10Ultra ? Color.cyan : Color.white).opacity(0.14),
-                                                    in: Circle()
-                                                )
-
-                                            VStack(alignment: .leading, spacing: 3) {
-                                                HStack(spacing: 6) {
-                                                    Text(item.name)
-                                                        .font(.subheadline.weight(.semibold))
-                                                        .foregroundColor(.white)
-                                                    if item.likelyCuktech10Ultra {
-                                                        Text("AD1204U")
-                                                            .font(.system(size: 10, weight: .bold))
-                                                            .padding(.horizontal, 6)
-                                                            .padding(.vertical, 2)
-                                                            .background(Color.cyan.opacity(0.24), in: Capsule())
-                                                            .foregroundColor(.cyan)
-                                                    }
-                                                    if item.isOSConnected {
-                                                        Text("OS đã nối")
-                                                            .font(.system(size: 10, weight: .semibold))
-                                                            .padding(.horizontal, 6)
-                                                            .padding(.vertical, 2)
-                                                            .background(Color.green.opacity(0.24), in: Capsule())
-                                                            .foregroundColor(.green)
-                                                    }
-                                                }
-                                                HStack(spacing: 8) {
-                                                    if let mac = item.mac {
-                                                        Text("MAC: \(mac)")
-                                                    }
-                                                    if let pdid = item.pdid {
-                                                        Text(String(format: "PDID: 0x%04X", pdid))
-                                                    }
-                                                    if !item.isOSConnected {
-                                                        Text("\(item.rssi) dBm")
-                                                    }
-                                                }
-                                                .font(.caption2.monospaced())
-                                                .foregroundColor(.white.opacity(0.60))
-                                            }
-
-                                            Spacer()
-
-                                            if isSelected {
-                                                Image(systemName: "checkmark.circle.fill")
-                                                    .foregroundColor(.green)
+                            AdaptiveGlassContainer(spacing: 10) {
+                                VStack(spacing: 10) {
+                                    ForEach(viewModel.discoveredChargers) { item in
+                                        let isSelected = viewModel.profile.peripheralUUID == item.id.uuidString
+                                        Button {
+                                            viewModel.selectDiscoveredCharger(item)
+                                            macInput = viewModel.profile.mac
+                                        } label: {
+                                            HStack(spacing: 12) {
+                                                Image(systemName: item.likelyCuktech10Ultra ? "bolt.batteryblock.fill" : "wave.3.right")
+                                                    .foregroundColor(item.likelyCuktech10Ultra ? .cyan : .white.opacity(0.60))
                                                     .font(.title3)
+                                                    .frame(width: 34, height: 34)
+                                                    .background(
+                                                        (item.likelyCuktech10Ultra ? Color.cyan : Color.white).opacity(0.14),
+                                                        in: Circle()
+                                                    )
+
+                                                VStack(alignment: .leading, spacing: 3) {
+                                                    HStack(spacing: 6) {
+                                                        Text(item.name)
+                                                            .font(.subheadline.weight(.semibold))
+                                                            .foregroundColor(.white)
+                                                            .lineLimit(1)
+                                                        if item.likelyCuktech10Ultra {
+                                                            Text("AD1204U")
+                                                                .font(.system(size: 10, weight: .bold))
+                                                                .lineLimit(1)
+                                                                .fixedSize(horizontal: true, vertical: false)
+                                                                .padding(.horizontal, 6)
+                                                                .padding(.vertical, 2)
+                                                                .background(Color.cyan.opacity(0.24), in: Capsule())
+                                                                .foregroundColor(.cyan)
+                                                        }
+                                                        if item.isOSConnected {
+                                                            Text("OS đã nối")
+                                                                .font(.system(size: 10, weight: .semibold))
+                                                                .lineLimit(1)
+                                                                .fixedSize(horizontal: true, vertical: false)
+                                                                .padding(.horizontal, 6)
+                                                                .padding(.vertical, 2)
+                                                                .background(Color.green.opacity(0.24), in: Capsule())
+                                                                .foregroundColor(.green)
+                                                        }
+                                                    }
+                                                    HStack(spacing: 8) {
+                                                        if let mac = item.mac {
+                                                            Text("MAC: \(mac)")
+                                                        }
+                                                        if let pdid = item.pdid {
+                                                            Text(String(format: "PDID: 0x%04X", pdid))
+                                                        }
+                                                        if !item.isOSConnected {
+                                                            Text("\(item.rssi) dBm")
+                                                        }
+                                                    }
+                                                    .font(.caption2.monospaced())
+                                                    .foregroundColor(.white.opacity(0.62))
+                                                }
+
+                                                Spacer()
+
+                                                if isSelected {
+                                                    Image(systemName: "checkmark.circle.fill")
+                                                        .foregroundColor(.green)
+                                                        .font(.title3)
+                                                }
                                             }
+                                            .padding(12)
+                                            .liquidGlass(
+                                                cornerRadius: 16,
+                                                tint: isSelected ? .green : .cyan,
+                                                tintOpacity: isSelected ? 0.16 : 0.06,
+                                                highlighted: isSelected,
+                                                interactive: true
+                                            )
                                         }
-                                        .padding(12)
-                                        .background(
-                                            isSelected ? Color.green.opacity(0.14) : Color.white.opacity(0.06),
-                                            in: RoundedRectangle(cornerRadius: 16, style: .continuous)
-                                        )
-                                        .overlay(
-                                            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                                                .strokeBorder(
-                                                    isSelected ? Color.green.opacity(0.45) : Color.white.opacity(0.12),
-                                                    lineWidth: 0.9
-                                                )
-                                        )
+                                        .buttonStyle(.plain)
                                     }
-                                    .buttonStyle(.plain)
                                 }
                             }
                         }
 
                         Text("Lưu ý: Cuktech 10 Ultra chỉ cho phép 1 kết nối BLE tại một thời điểm. Nếu không quét thấy, hãy đóng hoàn toàn app Mi Home hoặc rút củ sạc 3 giây rồi cắm lại.")
                             .font(.caption2)
-                            .foregroundColor(.white.opacity(0.55))
+                            .foregroundColor(.white.opacity(0.58))
                     }
                     .padding(16)
                     .liquidGlass(cornerRadius: 24, tint: .cyan, tintOpacity: 0.07)
@@ -261,11 +266,11 @@ struct DeviceSetupView: View {
                             .font(.subheadline.weight(.semibold))
                             .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(LiquidGlassButtonStyle(tint: .red, prominent: false))
+                    .adaptiveGlassButton(tint: .red, prominent: false)
                 }
                 .padding(.horizontal, 16)
                 .padding(.top, 8)
-                .padding(.bottom, 112)
+                .padding(.bottom, 28)
             }
             }
             .navigationTitle("Kết nối thiết bị")

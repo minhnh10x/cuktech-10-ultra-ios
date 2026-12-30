@@ -16,84 +16,76 @@ struct DashboardView: View {
                 LiquidAmbientCanvas(intensity: min(1.0, viewModel.state.totalPowerW / 120.0))
 
                 ScrollView(showsIndicators: false) {
-                VStack(spacing: 16) {
-                    heroPowerCard
+                    VStack(spacing: 16) {
+                        heroPowerCard
 
-                    if viewModel.state.connected && viewModel.state.needsWatchdogFirmwareUpdate {
-                        firmwareSafetyBanner
-                    }
-
-                    if case .error(let msg) = viewModel.phase {
-                        errorBanner(msg)
-                    }
-
-                    if !viewModel.phase.isConnected && !viewModel.hasConfiguredToken {
-                        onboardingGlassCard
-                    }
-
-                    LiquidSectionHeader(title: "4 cổng sạc thời gian thực", icon: "bolt.batteryblock.fill")
-
-                    LazyVGrid(columns: columns, spacing: 12) {
-                        ForEach(ChargerPort.allCases) { port in
-                            let telemetry = viewModel.state.ports[port] ?? PortTelemetry(port: port)
-                            PortCardView(
-                                telemetry: telemetry,
-                                isConnected: viewModel.phase.isConnected,
-                                isBusy: viewModel.isPerformingCommand,
-                                onToggle: { enabled in
-                                    viewModel.setPortEnabled(port, enabled: enabled)
-                                },
-                                onTapTimer: {
-                                    timerTargetPort = port
-                                }
-                            )
+                        if viewModel.state.connected && viewModel.state.needsWatchdogFirmwareUpdate {
+                            firmwareSafetyBanner
                         }
-                    }
 
-                    PowerChartView(samples: viewModel.powerHistory)
+                        if case .error(let msg) = viewModel.phase {
+                            errorBanner(msg)
+                        }
+
+                        if !viewModel.phase.isConnected && !viewModel.hasConfiguredToken {
+                            onboardingGlassCard
+                        }
+
+                        LiquidSectionHeader(title: "4 cổng sạc thời gian thực", icon: "bolt.batteryblock.fill")
+
+                        AdaptiveGlassContainer(spacing: 12) {
+                            LazyVGrid(columns: columns, spacing: 12) {
+                                ForEach(ChargerPort.allCases) { port in
+                                    let telemetry = viewModel.state.ports[port] ?? PortTelemetry(port: port)
+                                    PortCardView(
+                                        telemetry: telemetry,
+                                        isConnected: viewModel.phase.isConnected,
+                                        isBusy: viewModel.isPerformingCommand,
+                                        onToggle: { enabled in
+                                            viewModel.setPortEnabled(port, enabled: enabled)
+                                        },
+                                        onTapTimer: {
+                                            timerTargetPort = port
+                                        }
+                                    )
+                                }
+                            }
+                        }
+
+                        PowerChartView(samples: viewModel.powerHistory)
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.top, 8)
+                    .padding(.bottom, 28)
                 }
-                .padding(.horizontal, 16)
-                .padding(.top, 8)
-                .padding(.bottom, 112)
-            }
             }
             .navigationTitle("CUKTECH 10 Ultra")
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) {
                     connectionBadge
                 }
-                ToolbarItem(placement: .navigationBarTrailing) {
+                ToolbarItemGroup(placement: .navigationBarTrailing) {
                     if viewModel.phase.isConnected {
-                        HStack(spacing: 10) {
-                            Button {
-                                viewModel.refreshAll()
-                            } label: {
-                                Image(systemName: "arrow.clockwise")
-                                    .font(.subheadline.weight(.semibold))
-                                    .foregroundColor(.white)
-                                    .padding(8)
-                                    .liquidGlassCapsule(tint: .cyan, tintOpacity: 0.14)
-                            }
-                            .disabled(viewModel.isPerformingCommand)
+                        Button {
+                            viewModel.refreshAll()
+                        } label: {
+                            Image(systemName: "arrow.clockwise")
+                        }
+                        .disabled(viewModel.isPerformingCommand)
 
-                            Menu {
-                                Button {
-                                    viewModel.resetSessionEnergy()
-                                } label: {
-                                    Label("Đặt lại Wh & biểu đồ", systemImage: "arrow.counterclockwise")
-                                }
-                                Button(role: .destructive) {
-                                    viewModel.disconnect()
-                                } label: {
-                                    Label("Ngắt kết nối BLE", systemImage: "bolt.slash.fill")
-                                }
+                        Menu {
+                            Button {
+                                viewModel.resetSessionEnergy()
                             } label: {
-                                Image(systemName: "ellipsis")
-                                    .font(.subheadline.weight(.semibold))
-                                    .foregroundColor(.white)
-                                    .padding(8)
-                                    .liquidGlassCapsule(tint: .cyan, tintOpacity: 0.14)
+                                Label("Đặt lại Wh & biểu đồ", systemImage: "arrow.counterclockwise")
                             }
+                            Button(role: .destructive) {
+                                viewModel.disconnect()
+                            } label: {
+                                Label("Ngắt kết nối BLE", systemImage: "bolt.slash.fill")
+                            }
+                        } label: {
+                            Image(systemName: "ellipsis")
                         }
                     }
                 }
@@ -110,7 +102,6 @@ struct DashboardView: View {
                 .presentationDetents([.medium])
             }
         }
-        .background(Color.clear)
     }
 
     // MARK: - Subviews
@@ -120,14 +111,13 @@ struct DashboardView: View {
             Circle()
                 .fill(statusDotColor)
                 .frame(width: 8, height: 8)
-                .shadow(color: statusDotColor.opacity(0.85), radius: 5)
+                .shadow(color: statusDotColor.opacity(0.85), radius: 4)
             Text(statusShortText)
                 .font(.caption.weight(.semibold))
-                .foregroundColor(.white.opacity(0.88))
+                .foregroundColor(.white.opacity(0.92))
+                .lineLimit(1)
         }
-        .padding(.horizontal, 11)
-        .padding(.vertical, 6)
-        .liquidGlassCapsule(tint: statusDotColor, tintOpacity: 0.14)
+        .padding(.horizontal, 8)
     }
 
     private var statusDotColor: Color {
@@ -162,7 +152,7 @@ struct DashboardView: View {
 
                     HStack(alignment: .firstTextBaseline, spacing: 5) {
                         Text(String(format: "%.1f", total))
-                            .font(.system(size: 52, weight: .heavy, design: .rounded))
+                            .font(.system(size: 50, weight: .heavy, design: .rounded))
                             .monospacedDigit()
                             .foregroundStyle(
                                 LinearGradient(
@@ -180,15 +170,16 @@ struct DashboardView: View {
                         Label(viewModel.state.sceneMode.title, systemImage: viewModel.state.sceneMode.symbolName)
                             .font(.caption2.weight(.semibold))
                             .foregroundColor(.cyan)
+                            .lineLimit(1)
                             .padding(.horizontal, 9)
                             .padding(.vertical, 4)
-                            .background(Color.cyan.opacity(0.16), in: Capsule())
-                            .overlay(Capsule().strokeBorder(Color.cyan.opacity(0.38), lineWidth: 0.7))
+                            .background(Color.cyan.opacity(0.18), in: Capsule())
 
                         if !viewModel.state.firmwareRevision.isEmpty {
                             Text("FW \(viewModel.state.firmwareRevision)")
                                 .font(.caption2.monospaced())
-                                .foregroundColor(.white.opacity(0.68))
+                                .foregroundColor(.white.opacity(0.72))
+                                .lineLimit(1)
                                 .padding(.horizontal, 8)
                                 .padding(.vertical, 4)
                                 .background(Color.white.opacity(0.08), in: Capsule())
@@ -222,53 +213,51 @@ struct DashboardView: View {
                             .foregroundColor(.white)
                         Text(String(format: "%.2f Wh", viewModel.state.totalSessionEnergyWh))
                             .font(.caption2.monospacedDigit())
-                            .foregroundColor(.white.opacity(0.62))
+                            .foregroundColor(.white.opacity(0.65))
                     }
                 }
-                .frame(width: 90, height: 90)
+                .frame(width: 88, height: 88)
             }
 
-            // Connect / Disconnect Liquid Glass action bar
-            HStack(spacing: 10) {
-                if viewModel.phase.isConnected {
-                    Button {
-                        viewModel.disconnect()
-                    } label: {
-                        Label("Ngắt kết nối BLE", systemImage: "bolt.slash.fill")
-                            .font(.subheadline.weight(.semibold))
-                            .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(LiquidGlassButtonStyle(tint: .red, prominent: false))
-                } else if viewModel.phase.isBusy {
-                    HStack(spacing: 10) {
-                        ProgressView()
-                            .tint(.cyan)
-                        if case .connecting(let msg) = viewModel.phase {
-                            Text(msg)
-                                .font(.caption.weight(.medium))
-                                .foregroundColor(.white.opacity(0.85))
-                        }
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 11)
-                    .liquidGlassCapsule(tint: .cyan, tintOpacity: 0.14)
-                } else {
-                    Button {
-                        if viewModel.hasConfiguredToken {
-                            viewModel.connectRealDevice()
-                        } else {
-                            selectedTab = 2
-                        }
-                    } label: {
-                        Label(
-                            viewModel.hasConfiguredToken ? "Kết nối Cuktech 10 Ultra" : "Thiết lập BLE Token",
-                            systemImage: viewModel.hasConfiguredToken ? "bolt.horizontal.fill" : "key.fill"
-                        )
+            // Native iOS 26 .buttonStyle(.glass) / .glassProminent action button
+            if viewModel.phase.isConnected {
+                Button {
+                    viewModel.disconnect()
+                } label: {
+                    Label("Ngắt kết nối BLE", systemImage: "bolt.slash.fill")
                         .font(.subheadline.weight(.semibold))
                         .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(LiquidGlassButtonStyle(tint: .cyan, prominent: true))
                 }
+                .adaptiveGlassButton(tint: .red, prominent: false)
+            } else if viewModel.phase.isBusy {
+                HStack(spacing: 10) {
+                    ProgressView()
+                        .tint(.cyan)
+                    if case .connecting(let msg) = viewModel.phase {
+                        Text(msg)
+                            .font(.caption.weight(.medium))
+                            .foregroundColor(.white.opacity(0.85))
+                    }
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 12)
+                .liquidGlassCapsule(tint: .cyan, tintOpacity: 0.14)
+            } else {
+                Button {
+                    if viewModel.hasConfiguredToken {
+                        viewModel.connectRealDevice()
+                    } else {
+                        selectedTab = 2
+                    }
+                } label: {
+                    Label(
+                        viewModel.hasConfiguredToken ? "Kết nối Cuktech 10 Ultra" : "Thiết lập BLE Token",
+                        systemImage: viewModel.hasConfiguredToken ? "bolt.horizontal.fill" : "key.fill"
+                    )
+                    .font(.subheadline.weight(.semibold))
+                    .frame(maxWidth: .infinity)
+                }
+                .adaptiveGlassButton(tint: .cyan, prominent: true)
             }
         }
         .padding(18)
@@ -286,11 +275,11 @@ struct DashboardView: View {
                     .foregroundColor(.orange)
                 Text("Bản firmware từ 2.1.2_0079 trở lên khắc phục lỗi treo chip giao thức gây xuất áp cao bất thường. Hãy ngắt BLE ở đây và cập nhật OTA trong app Mi Home (vùng Trung Quốc).")
                     .font(.caption2)
-                    .foregroundColor(.white.opacity(0.75))
+                    .foregroundColor(.white.opacity(0.78))
             }
         }
         .padding(14)
-        .liquidGlass(cornerRadius: 20, tint: .orange, tintOpacity: 0.14, highlighted: true)
+        .liquidGlass(cornerRadius: 20, tint: .orange, tintOpacity: 0.16, highlighted: true)
     }
 
     private func errorBanner(_ message: String) -> some View {
@@ -303,7 +292,7 @@ struct DashboardView: View {
             Spacer()
         }
         .padding(14)
-        .liquidGlass(cornerRadius: 20, tint: .red, tintOpacity: 0.16, highlighted: true)
+        .liquidGlass(cornerRadius: 20, tint: .red, tintOpacity: 0.18, highlighted: true)
     }
 
     private var onboardingGlassCard: some View {
@@ -313,7 +302,7 @@ struct DashboardView: View {
                 .foregroundColor(.white)
             Text("Vào tab Thiết bị để lấy 12-byte BLE Token từ tài khoản Mi Home (vùng Trung Quốc CN) một lần duy nhất. Sau khi lưu, ứng dụng kết nối 100% offline qua Bluetooth.")
                 .font(.caption)
-                .foregroundColor(.white.opacity(0.72))
+                .foregroundColor(.white.opacity(0.74))
 
             Button {
                 selectedTab = 2
@@ -322,10 +311,10 @@ struct DashboardView: View {
                     .font(.caption.weight(.semibold))
                     .frame(maxWidth: .infinity)
             }
-            .buttonStyle(LiquidGlassButtonStyle(tint: .cyan, prominent: false))
+            .adaptiveGlassButton(tint: .cyan, prominent: false)
         }
         .padding(16)
-        .liquidGlass(cornerRadius: 22, tint: .blue, tintOpacity: 0.09)
+        .liquidGlass(cornerRadius: 22, tint: .blue, tintOpacity: 0.10)
     }
 }
 
@@ -364,28 +353,26 @@ struct PortTimerSheet: View {
                             }
                         }
 
-                        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 4), spacing: 8) {
-                            ForEach(presets, id: \.self) { min in
-                                Button {
-                                    selectedMinutes = min
-                                } label: {
-                                    Text(min == 0 ? "Tắt" : "\(min)p")
-                                        .font(.caption.weight(.semibold))
-                                        .frame(maxWidth: .infinity)
-                                        .padding(.vertical, 9)
-                                        .background(
-                                            selectedMinutes == min ? Color.cyan.opacity(0.45) : Color.white.opacity(0.08),
-                                            in: Capsule()
-                                        )
-                                        .overlay(
-                                            Capsule().strokeBorder(
-                                                selectedMinutes == min ? Color.white.opacity(0.6) : Color.white.opacity(0.15),
-                                                lineWidth: 0.8
+                        AdaptiveGlassContainer(spacing: 8) {
+                            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 4), spacing: 8) {
+                                ForEach(presets, id: \.self) { min in
+                                    Button {
+                                        selectedMinutes = min
+                                    } label: {
+                                        Text(min == 0 ? "Tắt" : "\(min)p")
+                                            .font(.caption.weight(.semibold))
+                                            .frame(maxWidth: .infinity)
+                                            .padding(.vertical, 9)
+                                            .liquidGlassCapsule(
+                                                tint: selectedMinutes == min ? .cyan : .white,
+                                                tintOpacity: selectedMinutes == min ? 0.32 : 0.06,
+                                                highlighted: selectedMinutes == min,
+                                                interactive: true
                                             )
-                                        )
-                                        .foregroundColor(.white)
+                                            .foregroundColor(.white)
+                                    }
+                                    .buttonStyle(.plain)
                                 }
-                                .buttonStyle(.plain)
                             }
                         }
                     }
@@ -399,7 +386,7 @@ struct PortTimerSheet: View {
                             .font(.subheadline.weight(.semibold))
                             .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(LiquidGlassButtonStyle(tint: .cyan, prominent: true))
+                    .adaptiveGlassButton(tint: .cyan, prominent: true)
 
                     Spacer()
                 }

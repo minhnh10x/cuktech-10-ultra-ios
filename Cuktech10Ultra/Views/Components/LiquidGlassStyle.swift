@@ -1,6 +1,6 @@
 import SwiftUI
 
-// MARK: - Ambient Refraction Canvas (gives Liquid Glass real luminous depth to refract)
+// MARK: - Ambient Refraction Canvas (provides deep chromatic light behind native iOS 26 Liquid Glass)
 
 struct LiquidAmbientCanvas: View {
     var intensity: Double = 0.45
@@ -11,19 +11,18 @@ struct LiquidAmbientCanvas: View {
             LinearGradient(
                 colors: [
                     Color(red: 0.02, green: 0.04, blue: 0.09),
-                    Color(red: 0.03, green: 0.07, blue: 0.14),
+                    Color(red: 0.03, green: 0.08, blue: 0.16),
                     Color(red: 0.01, green: 0.02, blue: 0.05),
                 ],
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
             )
 
-            // Top-left electric cyan orb
             Circle()
                 .fill(
                     RadialGradient(
                         colors: [
-                            Color(red: 0.05, green: 0.78, blue: 1.0).opacity(0.28 + intensity * 0.20),
+                            Color(red: 0.05, green: 0.78, blue: 1.0).opacity(0.30 + intensity * 0.22),
                             Color(red: 0.05, green: 0.55, blue: 0.95).opacity(0.08),
                             .clear,
                         ],
@@ -36,13 +35,12 @@ struct LiquidAmbientCanvas: View {
                 .offset(x: drift ? -90 : -130, y: drift ? -240 : -290)
                 .blur(radius: 26)
 
-            // Mid-right cobalt/indigo refraction orb
             Circle()
                 .fill(
                     RadialGradient(
                         colors: [
-                            Color(red: 0.28, green: 0.42, blue: 1.0).opacity(0.24 + intensity * 0.14),
-                            Color(red: 0.45, green: 0.22, blue: 0.92).opacity(0.09),
+                            Color(red: 0.28, green: 0.42, blue: 1.0).opacity(0.26 + intensity * 0.14),
+                            Color(red: 0.45, green: 0.22, blue: 0.92).opacity(0.10),
                             .clear,
                         ],
                         center: .center,
@@ -54,12 +52,11 @@ struct LiquidAmbientCanvas: View {
                 .offset(x: drift ? 150 : 110, y: drift ? -20 : 40)
                 .blur(radius: 34)
 
-            // Bottom mint/teal bounce orb
             Circle()
                 .fill(
                     RadialGradient(
                         colors: [
-                            Color(red: 0.10, green: 0.86, blue: 0.74).opacity(0.18 + intensity * 0.14),
+                            Color(red: 0.10, green: 0.86, blue: 0.74).opacity(0.20 + intensity * 0.14),
                             .clear,
                         ],
                         center: .center,
@@ -80,67 +77,80 @@ struct LiquidAmbientCanvas: View {
     }
 }
 
-// MARK: - Core Liquid Glass Surface Modifier
+// MARK: - Native iOS 26+ GlassEffectContainer wrapper (with iOS 16-18 fallback)
+
+struct AdaptiveGlassContainer<Content: View>: View {
+    let spacing: CGFloat
+    @ViewBuilder let content: () -> Content
+
+    init(spacing: CGFloat = 14, @ViewBuilder content: @escaping () -> Content) {
+        self.spacing = spacing
+        self.content = content
+    }
+
+    var body: some View {
+        if #available(iOS 26.0, *) {
+            GlassEffectContainer(spacing: spacing) {
+                content()
+            }
+        } else {
+            content()
+        }
+    }
+}
+
+// MARK: - Native iOS 26+ Liquid Glass Surface Modifier (with iOS 16-18 fallback)
 
 struct LiquidGlassSurfaceModifier: ViewModifier {
     let cornerRadius: CGFloat
     let tint: Color
     let tintOpacity: Double
     let isHighlighted: Bool
+    let interactive: Bool
 
     func body(content: Content) -> some View {
-        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-        content
-            .background {
-                ZStack {
-                    shape.fill(.ultraThinMaterial)
-
-                    // Internal liquid refraction gradient
-                    shape.fill(
+        if #available(iOS 26.0, *) {
+            let effectiveOpacity = isHighlighted ? max(tintOpacity * 1.9, 0.16) : tintOpacity
+            let glass: Glass = effectiveOpacity > 0.001
+                ? .regular.tint(tint.opacity(effectiveOpacity)).interactive(interactive)
+                : .regular.interactive(interactive)
+            content
+                .glassEffect(glass, in: .rect(cornerRadius: cornerRadius))
+        } else {
+            let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+            content
+                .background {
+                    ZStack {
+                        shape.fill(.ultraThinMaterial)
+                        shape.fill(
+                            LinearGradient(
+                                colors: [
+                                    tint.opacity(isHighlighted ? tintOpacity * 1.9 : tintOpacity),
+                                    Color.white.opacity(0.03),
+                                ],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
+                        )
+                    }
+                }
+                .clipShape(shape)
+                .overlay {
+                    shape.strokeBorder(
                         LinearGradient(
                             colors: [
-                                tint.opacity(isHighlighted ? tintOpacity * 1.9 : tintOpacity),
-                                Color.white.opacity(0.03),
-                                tint.opacity(isHighlighted ? tintOpacity * 0.7 : 0.015),
+                                Color.white.opacity(isHighlighted ? 0.50 : 0.34),
+                                tint.opacity(isHighlighted ? 0.42 : 0.20),
+                                Color.white.opacity(0.14),
                             ],
                             startPoint: .topLeading,
                             endPoint: .bottomTrailing
-                        )
-                    )
-
-                    // Top curved optical specular sheen
-                    shape.fill(
-                        LinearGradient(
-                            colors: [
-                                Color.white.opacity(isHighlighted ? 0.20 : 0.12),
-                                Color.white.opacity(0.02),
-                                .clear,
-                            ],
-                            startPoint: .top,
-                            endPoint: .center
-                        )
+                        ),
+                        lineWidth: 1.0
                     )
                 }
-            }
-            .clipShape(shape)
-            .overlay {
-                // Directional Liquid Glass specular rim reflection
-                shape.strokeBorder(
-                    LinearGradient(
-                        stops: [
-                            .init(color: Color.white.opacity(isHighlighted ? 0.52 : 0.36), location: 0.0),
-                            .init(color: tint.opacity(isHighlighted ? 0.45 : 0.22), location: 0.28),
-                            .init(color: Color.white.opacity(0.06), location: 0.62),
-                            .init(color: Color.white.opacity(isHighlighted ? 0.28 : 0.16), location: 1.0),
-                        ],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    ),
-                    lineWidth: 1.0
-                )
-            }
-            .shadow(color: Color.black.opacity(0.36), radius: 18, x: 0, y: 10)
-            .shadow(color: isHighlighted ? tint.opacity(0.20) : .clear, radius: 16, x: 0, y: 4)
+                .shadow(color: Color.black.opacity(0.32), radius: 14, x: 0, y: 8)
+        }
     }
 }
 
@@ -148,47 +158,86 @@ struct LiquidGlassCapsuleModifier: ViewModifier {
     let tint: Color
     let tintOpacity: Double
     let isHighlighted: Bool
+    let interactive: Bool
 
     func body(content: Content) -> some View {
-        content
+        if #available(iOS 26.0, *) {
+            let effectiveOpacity = isHighlighted ? max(tintOpacity * 1.8, 0.18) : tintOpacity
+            let glass: Glass = effectiveOpacity > 0.001
+                ? .regular.tint(tint.opacity(effectiveOpacity)).interactive(interactive)
+                : .regular.interactive(interactive)
+            content
+                .glassEffect(glass, in: .capsule)
+        } else {
+            content
+                .background {
+                    ZStack {
+                        Capsule().fill(.ultraThinMaterial)
+                        Capsule().fill(tint.opacity(isHighlighted ? tintOpacity * 1.8 : tintOpacity))
+                    }
+                }
+                .clipShape(Capsule())
+                .overlay {
+                    Capsule().strokeBorder(
+                        LinearGradient(
+                            colors: [Color.white.opacity(0.45), tint.opacity(0.32), Color.white.opacity(0.14)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ),
+                        lineWidth: 1.0
+                    )
+                }
+        }
+    }
+}
+
+// MARK: - Native iOS 26+ .buttonStyle(.glass) / .buttonStyle(.glassProminent) Modifier
+
+struct AdaptiveGlassButtonModifier: ViewModifier {
+    let tint: Color
+    let prominent: Bool
+
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            if prominent {
+                content
+                    .buttonStyle(.glassProminent)
+                    .tint(tint)
+                    .controlSize(.large)
+            } else {
+                content
+                    .buttonStyle(.glass)
+                    .tint(tint)
+                    .controlSize(.large)
+            }
+        } else {
+            content
+                .buttonStyle(LegacyGlassButtonStyle(tint: tint, prominent: prominent))
+        }
+    }
+}
+
+struct LegacyGlassButtonStyle: ButtonStyle {
+    var tint: Color = .cyan
+    var prominent: Bool = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .foregroundColor(.white)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 11)
             .background {
                 ZStack {
                     Capsule().fill(.ultraThinMaterial)
-                    Capsule().fill(
-                        LinearGradient(
-                            colors: [
-                                tint.opacity(isHighlighted ? tintOpacity * 1.8 : tintOpacity),
-                                Color.white.opacity(0.04),
-                            ],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    )
-                    Capsule().fill(
-                        LinearGradient(
-                            colors: [Color.white.opacity(0.18), .clear],
-                            startPoint: .top,
-                            endPoint: .bottom
-                        )
-                    )
+                    Capsule().fill(tint.opacity(prominent ? 0.50 : 0.14))
                 }
             }
             .clipShape(Capsule())
             .overlay {
-                Capsule().strokeBorder(
-                    LinearGradient(
-                        colors: [
-                            Color.white.opacity(isHighlighted ? 0.55 : 0.38),
-                            tint.opacity(isHighlighted ? 0.42 : 0.18),
-                            Color.white.opacity(0.15),
-                        ],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    ),
-                    lineWidth: 1.0
-                )
+                Capsule().strokeBorder(Color.white.opacity(prominent ? 0.55 : 0.30), lineWidth: 1.0)
             }
-            .shadow(color: Color.black.opacity(0.32), radius: 12, x: 0, y: 6)
+            .scaleEffect(configuration.isPressed ? 0.96 : 1.0)
+            .animation(.spring(response: 0.24, dampingFraction: 0.72), value: configuration.isPressed)
     }
 }
 
@@ -197,14 +246,16 @@ extension View {
         cornerRadius: CGFloat = 24,
         tint: Color = .cyan,
         tintOpacity: Double = 0.08,
-        highlighted: Bool = false
+        highlighted: Bool = false,
+        interactive: Bool = false
     ) -> some View {
         modifier(
             LiquidGlassSurfaceModifier(
                 cornerRadius: cornerRadius,
                 tint: tint,
                 tintOpacity: tintOpacity,
-                isHighlighted: highlighted
+                isHighlighted: highlighted,
+                interactive: interactive
             )
         )
     }
@@ -212,74 +263,21 @@ extension View {
     func liquidGlassCapsule(
         tint: Color = .cyan,
         tintOpacity: Double = 0.12,
-        highlighted: Bool = false
+        highlighted: Bool = false,
+        interactive: Bool = false
     ) -> some View {
         modifier(
             LiquidGlassCapsuleModifier(
                 tint: tint,
                 tintOpacity: tintOpacity,
-                isHighlighted: highlighted
+                isHighlighted: highlighted,
+                interactive: interactive
             )
         )
     }
-}
 
-// MARK: - Tactile Liquid Glass Button Style
-
-struct LiquidGlassButtonStyle: ButtonStyle {
-    var tint: Color = .cyan
-    var prominent: Bool = false
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .foregroundColor(prominent ? .white : .white.opacity(0.92))
-            .padding(.horizontal, 16)
-            .padding(.vertical, 11)
-            .background {
-                ZStack {
-                    Capsule().fill(.ultraThinMaterial)
-                    if prominent {
-                        Capsule().fill(
-                            LinearGradient(
-                                colors: [
-                                    tint.opacity(0.62),
-                                    tint.opacity(0.34),
-                                ],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-                    } else {
-                        Capsule().fill(tint.opacity(0.14))
-                    }
-                    Capsule().fill(
-                        LinearGradient(
-                            colors: [Color.white.opacity(prominent ? 0.34 : 0.18), .clear],
-                            startPoint: .top,
-                            endPoint: .center
-                        )
-                    )
-                }
-            }
-            .clipShape(Capsule())
-            .overlay {
-                Capsule().strokeBorder(
-                    LinearGradient(
-                        colors: [
-                            Color.white.opacity(prominent ? 0.65 : 0.38),
-                            tint.opacity(prominent ? 0.55 : 0.25),
-                            Color.white.opacity(0.16),
-                        ],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    ),
-                    lineWidth: 1.0
-                )
-            }
-            .shadow(color: prominent ? tint.opacity(0.32) : Color.black.opacity(0.25), radius: 12, x: 0, y: 6)
-            .scaleEffect(configuration.isPressed ? 0.96 : 1.0)
-            .opacity(configuration.isPressed ? 0.88 : 1.0)
-            .animation(.spring(response: 0.24, dampingFraction: 0.72), value: configuration.isPressed)
+    func adaptiveGlassButton(tint: Color = .cyan, prominent: Bool = false) -> some View {
+        modifier(AdaptiveGlassButtonModifier(tint: tint, prominent: prominent))
     }
 }
 
@@ -297,81 +295,10 @@ struct LiquidSectionHeader: View {
             Text(title.uppercased())
                 .font(.caption.weight(.bold))
                 .tracking(1.0)
-                .foregroundColor(.white.opacity(0.65))
+                .foregroundColor(.white.opacity(0.68))
             Spacer()
         }
         .padding(.horizontal, 4)
         .padding(.top, 4)
-    }
-}
-
-// MARK: - Liquid Glass Floating Tab Bar
-
-struct LiquidGlassTabItem: Identifiable {
-    let id: Int
-    let title: String
-    let icon: String
-}
-
-struct LiquidGlassFloatingTabBar: View {
-    @Binding var selectedTab: Int
-    let items: [LiquidGlassTabItem]
-    @Namespace private var glassLensNamespace
-
-    var body: some View {
-        HStack(spacing: 6) {
-            ForEach(items) { item in
-                let isSelected = selectedTab == item.id
-                Button {
-                    withAnimation(.spring(response: 0.34, dampingFraction: 0.76)) {
-                        selectedTab = item.id
-                    }
-                } label: {
-                    VStack(spacing: 3) {
-                        Image(systemName: item.icon)
-                            .font(.system(size: 18, weight: isSelected ? .semibold : .regular))
-                            .scaleEffect(isSelected ? 1.06 : 1.0)
-                        Text(item.title)
-                            .font(.system(size: 10.5, weight: isSelected ? .semibold : .medium))
-                    }
-                    .foregroundColor(isSelected ? .white : .white.opacity(0.58))
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 9)
-                    .background {
-                        if isSelected {
-                            Capsule()
-                                .fill(
-                                    LinearGradient(
-                                        colors: [
-                                            Color.cyan.opacity(0.36),
-                                            Color.blue.opacity(0.22),
-                                        ],
-                                        startPoint: .topLeading,
-                                        endPoint: .bottomTrailing
-                                    )
-                                )
-                                .overlay(
-                                    Capsule()
-                                        .strokeBorder(
-                                            LinearGradient(
-                                                colors: [Color.white.opacity(0.55), Color.cyan.opacity(0.35), Color.white.opacity(0.12)],
-                                                startPoint: .topLeading,
-                                                endPoint: .bottomTrailing
-                                            ),
-                                            lineWidth: 1.0
-                                        )
-                                )
-                                .shadow(color: Color.cyan.opacity(0.28), radius: 10, x: 0, y: 2)
-                                .matchedGeometryEffect(id: "liquidTabLens", in: glassLensNamespace)
-                        }
-                    }
-                }
-                .buttonStyle(.plain)
-            }
-        }
-        .padding(6)
-        .liquidGlassCapsule(tint: .cyan, tintOpacity: 0.10, highlighted: false)
-        .padding(.horizontal, 22)
-        .padding(.bottom, 6)
     }
 }

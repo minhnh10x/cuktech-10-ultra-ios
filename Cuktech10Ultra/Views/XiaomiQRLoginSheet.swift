@@ -195,7 +195,7 @@ struct XiaomiQRLoginSheet: View {
                         .font(.subheadline.weight(.semibold))
                         .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(LiquidGlassButtonStyle(tint: .cyan, prominent: true))
+                .adaptiveGlassButton(tint: .cyan, prominent: true)
             }
             .padding(18)
             .liquidGlass(cornerRadius: 24, tint: .cyan, tintOpacity: 0.08)
@@ -237,7 +237,7 @@ struct XiaomiQRLoginSheet: View {
                             .font(.subheadline.weight(.semibold))
                             .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(LiquidGlassButtonStyle(tint: .cyan, prominent: true))
+                    .adaptiveGlassButton(tint: .cyan, prominent: true)
 
                     HStack(spacing: 10) {
                         Button {
@@ -247,7 +247,7 @@ struct XiaomiQRLoginSheet: View {
                                 .font(.caption.weight(.semibold))
                                 .frame(maxWidth: .infinity)
                         }
-                        .buttonStyle(LiquidGlassButtonStyle(tint: .orange, prominent: false))
+                        .adaptiveGlassButton(tint: .orange, prominent: false)
 
                         Button {
                             UIPasteboard.general.string = session.loginURL
@@ -257,7 +257,7 @@ struct XiaomiQRLoginSheet: View {
                                 .font(.caption.weight(.semibold))
                                 .frame(maxWidth: .infinity)
                         }
-                        .buttonStyle(LiquidGlassButtonStyle(tint: .white, prominent: false))
+                        .adaptiveGlassButton(tint: .white, prominent: false)
                     }
                 }
 
@@ -328,7 +328,7 @@ struct XiaomiQRLoginSheet: View {
                         .font(.subheadline.weight(.semibold))
                         .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(LiquidGlassButtonStyle(tint: .cyan, prominent: true))
+                .adaptiveGlassButton(tint: .cyan, prominent: true)
                 .disabled(usernameInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || passwordInput.isEmpty)
             }
             .padding(18)
@@ -373,7 +373,7 @@ struct XiaomiQRLoginSheet: View {
                     Button("Thử lại") {
                         phase = .idle
                     }
-                    .buttonStyle(LiquidGlassButtonStyle(tint: .cyan, prominent: false))
+                    .adaptiveGlassButton(tint: .cyan, prominent: false)
                 }
                 .frame(maxWidth: .infinity)
                 .padding(18)
@@ -443,7 +443,7 @@ struct XiaomiQRLoginSheet: View {
                 .foregroundColor(.white)
                 .multilineTextAlignment(.center)
             Button("Thử lại", action: onRetry)
-                .buttonStyle(LiquidGlassButtonStyle(tint: .cyan, prominent: true))
+                .adaptiveGlassButton(tint: .cyan, prominent: true)
         }
         .frame(maxWidth: .infinity)
         .padding(20)

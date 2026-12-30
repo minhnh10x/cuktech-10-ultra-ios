@@ -32,50 +32,53 @@ struct ControlView: View {
 
                     // 1. Scene Mode
                     LiquidSectionHeader(title: "Chế độ phân bổ công suất (SIID 2.5)", icon: "sparkles")
-                    VStack(spacing: 10) {
-                        ForEach(SceneMode.allCases) { mode in
-                            let selected = viewModel.state.sceneMode == mode
-                            Button {
-                                viewModel.setSceneMode(mode)
-                            } label: {
-                                HStack(spacing: 12) {
-                                    Image(systemName: mode.symbolName)
-                                        .font(.title3)
-                                        .foregroundColor(selected ? .cyan : .white.opacity(0.55))
-                                        .frame(width: 32, height: 32)
-                                        .background(
-                                            selected ? Color.cyan.opacity(0.22) : Color.white.opacity(0.06),
-                                            in: Circle()
-                                        )
-
-                                    VStack(alignment: .leading, spacing: 2) {
-                                        Text(mode.title)
-                                            .font(.subheadline.weight(.semibold))
-                                            .foregroundColor(.white)
-                                        Text(mode.subtitle)
-                                            .font(.caption2)
-                                            .foregroundColor(.white.opacity(0.62))
-                                            .multilineTextAlignment(.leading)
-                                    }
-
-                                    Spacer()
-
-                                    if selected {
-                                        Image(systemName: "checkmark.circle.fill")
-                                            .foregroundColor(.cyan)
+                    AdaptiveGlassContainer(spacing: 10) {
+                        VStack(spacing: 10) {
+                            ForEach(SceneMode.allCases) { mode in
+                                let selected = viewModel.state.sceneMode == mode
+                                Button {
+                                    viewModel.setSceneMode(mode)
+                                } label: {
+                                    HStack(spacing: 12) {
+                                        Image(systemName: mode.symbolName)
                                             .font(.title3)
+                                            .foregroundColor(selected ? .cyan : .white.opacity(0.55))
+                                            .frame(width: 32, height: 32)
+                                            .background(
+                                                selected ? Color.cyan.opacity(0.22) : Color.white.opacity(0.06),
+                                                in: Circle()
+                                            )
+
+                                        VStack(alignment: .leading, spacing: 2) {
+                                            Text(mode.title)
+                                                .font(.subheadline.weight(.semibold))
+                                                .foregroundColor(.white)
+                                            Text(mode.subtitle)
+                                                .font(.caption2)
+                                                .foregroundColor(.white.opacity(0.62))
+                                                .multilineTextAlignment(.leading)
+                                        }
+
+                                        Spacer()
+
+                                        if selected {
+                                            Image(systemName: "checkmark.circle.fill")
+                                                .foregroundColor(.cyan)
+                                                .font(.title3)
+                                        }
                                     }
+                                    .padding(13)
+                                    .liquidGlass(
+                                        cornerRadius: 18,
+                                        tint: .cyan,
+                                        tintOpacity: selected ? 0.16 : 0.06,
+                                        highlighted: selected,
+                                        interactive: true
+                                    )
                                 }
-                                .padding(13)
-                                .liquidGlass(
-                                    cornerRadius: 18,
-                                    tint: .cyan,
-                                    tintOpacity: selected ? 0.13 : 0.05,
-                                    highlighted: selected
-                                )
+                                .buttonStyle(.plain)
+                                .disabled(controlsDisabled)
                             }
-                            .buttonStyle(.plain)
-                            .disabled(controlsDisabled)
                         }
                     }
 
@@ -292,7 +295,7 @@ struct ControlView: View {
                                 .font(.subheadline.weight(.semibold))
                                 .frame(maxWidth: .infinity)
                         }
-                        .buttonStyle(LiquidGlassButtonStyle(tint: .red, prominent: false))
+                        .adaptiveGlassButton(tint: .red, prominent: false)
                         .disabled(controlsDisabled)
                         .padding(.top, 4)
                     }
@@ -301,7 +304,7 @@ struct ControlView: View {
                 }
                 .padding(.horizontal, 16)
                 .padding(.top, 8)
-                .padding(.bottom, 112)
+                .padding(.bottom, 28)
             }
             }
             .navigationTitle("Điều khiển củ sạc")

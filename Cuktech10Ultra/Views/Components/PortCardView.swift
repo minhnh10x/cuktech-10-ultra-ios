@@ -22,37 +22,21 @@ struct PortCardView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 11) {
-            // Top row: Glowing dot + Port label + Protocol pill + Toggle
+        VStack(alignment: .leading, spacing: 10) {
+            // Row 1: Port name (guaranteed single-line) + Toggle ONLY — keeps all 4 cards 100% aligned
             HStack(spacing: 6) {
-                HStack(spacing: 6) {
-                    Circle()
-                        .fill(telemetry.isActive ? accentColor : (telemetry.enabled ? Color.white.opacity(0.28) : Color.red.opacity(0.8)))
-                        .frame(width: 8, height: 8)
-                        .shadow(color: telemetry.isActive ? accentColor.opacity(0.9) : .clear, radius: 5)
-                    Text(telemetry.port.displayName)
-                        .font(.subheadline.weight(.bold))
-                        .foregroundColor(.white)
-                }
+                Circle()
+                    .fill(telemetry.isActive ? accentColor : (telemetry.enabled ? Color.white.opacity(0.28) : Color.red.opacity(0.85)))
+                    .frame(width: 8, height: 8)
+                    .shadow(color: telemetry.isActive ? accentColor.opacity(0.9) : .clear, radius: 5)
 
-                if telemetry.protocolName != "NONE" && telemetry.isActive {
-                    Text(protocolBadgeText)
-                        .font(.system(size: 10, weight: .bold))
-                        .foregroundColor(.white)
-                        .padding(.horizontal, 7)
-                        .padding(.vertical, 3)
-                        .background(accentColor.opacity(0.28), in: Capsule())
-                        .overlay(Capsule().strokeBorder(accentColor.opacity(0.55), lineWidth: 0.8))
-                } else if !telemetry.enabled {
-                    Text("TẮT")
-                        .font(.system(size: 10, weight: .bold))
-                        .foregroundColor(.red.opacity(0.95))
-                        .padding(.horizontal, 7)
-                        .padding(.vertical, 3)
-                        .background(Color.red.opacity(0.20), in: Capsule())
-                }
+                Text(telemetry.port.displayName)
+                    .font(.subheadline.weight(.bold))
+                    .foregroundColor(.white)
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
 
-                Spacer(minLength: 2)
+                Spacer(minLength: 4)
 
                 Toggle("", isOn: Binding(
                     get: { telemetry.enabled },
@@ -61,35 +45,62 @@ struct PortCardView: View {
                 .labelsHidden()
                 .tint(accentColor)
                 .disabled(!isConnected || isBusy)
-                .scaleEffect(0.78)
+                .scaleEffect(0.80)
+                .frame(width: 42, height: 26)
             }
 
-            // Main Wattage readout
-            HStack(alignment: .firstTextBaseline, spacing: 3) {
-                Text(String(format: "%.1f", telemetry.powerW))
-                    .font(.system(size: 31, weight: .bold, design: .rounded))
-                    .monospacedDigit()
-                    .foregroundColor(telemetry.isActive ? .white : .white.opacity(0.45))
-                Text("W")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundColor(.white.opacity(0.60))
-                Spacer()
-                if telemetry.sessionEnergyWh > 0.005 {
-                    Text(String(format: "%.2f Wh", telemetry.sessionEnergyWh))
-                        .font(.caption2.monospacedDigit())
-                        .foregroundColor(.white.opacity(0.65))
+            // Row 2: Main Wattage + Single-line Protocol Pill Badge (PD 15W / PPS 100W / TẮT)
+            HStack(alignment: .center, spacing: 6) {
+                HStack(alignment: .firstTextBaseline, spacing: 2) {
+                    Text(String(format: "%.1f", telemetry.powerW))
+                        .font(.system(size: 28, weight: .bold, design: .rounded))
+                        .monospacedDigit()
+                        .foregroundColor(telemetry.isActive ? .white : .white.opacity(0.45))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
+                    Text("W")
+                        .font(.caption.weight(.semibold))
+                        .foregroundColor(.white.opacity(0.60))
+                }
+
+                Spacer(minLength: 4)
+
+                if !telemetry.enabled {
+                    Text("TẮT")
+                        .font(.system(size: 10, weight: .bold))
+                        .foregroundColor(.red.opacity(0.95))
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .background(Color.red.opacity(0.22), in: Capsule())
+                        .overlay(Capsule().strokeBorder(Color.red.opacity(0.45), lineWidth: 0.7))
+                } else if telemetry.protocolName != "NONE" && telemetry.isActive {
+                    Text(protocolBadgeText)
+                        .font(.system(size: 10.5, weight: .bold))
+                        .foregroundColor(.white)
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .background(accentColor.opacity(0.28), in: Capsule())
+                        .overlay(Capsule().strokeBorder(accentColor.opacity(0.55), lineWidth: 0.8))
                 }
             }
 
-            // Voltage / Current / Timer action
-            HStack(spacing: 8) {
+            // Row 3: Voltage / Current + Timer button
+            HStack(spacing: 6) {
                 Label(String(format: "%.1fV", telemetry.voltageV), systemImage: "bolt")
                     .font(.caption2.monospacedDigit().weight(.medium))
-                    .foregroundColor(.white.opacity(0.72))
+                    .foregroundColor(.white.opacity(0.74))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
                 Label(String(format: "%.1fA", telemetry.currentA), systemImage: "waveform.path.ecg")
                     .font(.caption2.monospacedDigit().weight(.medium))
-                    .foregroundColor(.white.opacity(0.72))
-                Spacer()
+                    .foregroundColor(.white.opacity(0.74))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
+                Spacer(minLength: 2)
                 if telemetry.delayEnabled && telemetry.delayMinutes > 0 {
                     Button(action: onTapTimer) {
                         HStack(spacing: 3) {
@@ -98,6 +109,8 @@ struct PortCardView: View {
                         }
                         .font(.caption2.weight(.semibold))
                         .foregroundColor(.orange)
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
                         .padding(.horizontal, 7)
                         .padding(.vertical, 3)
                         .background(Color.orange.opacity(0.22), in: Capsule())
@@ -108,8 +121,8 @@ struct PortCardView: View {
                     Button(action: onTapTimer) {
                         Image(systemName: "timer")
                             .font(.caption.weight(.medium))
-                            .foregroundColor(.white.opacity(0.58))
-                            .padding(4)
+                            .foregroundColor(.white.opacity(0.62))
+                            .padding(5)
                             .background(Color.white.opacity(0.08), in: Circle())
                     }
                     .buttonStyle(.plain)
@@ -117,12 +130,18 @@ struct PortCardView: View {
             }
 
             if telemetry.sharedC3A {
-                Text("C3 & USB-A đang chia sẻ 5V")
+                Text("C3 & USB-A chia sẻ 5V")
                     .font(.caption2.weight(.medium))
                     .foregroundColor(.orange)
+                    .lineLimit(1)
+            } else if telemetry.sessionEnergyWh > 0.005 {
+                Text(String(format: "Phiên sạc: %.2f Wh", telemetry.sessionEnergyWh))
+                    .font(.caption2.monospacedDigit())
+                    .foregroundColor(.white.opacity(0.55))
+                    .lineLimit(1)
             }
 
-            // Liquid luminous progress bar
+            // Row 4: Luminous power progress bar
             GeometryReader { geo in
                 ZStack(alignment: .leading) {
                     Capsule()
@@ -143,11 +162,13 @@ struct PortCardView: View {
             .frame(height: 5.5)
         }
         .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .liquidGlass(
             cornerRadius: 22,
             tint: accentColor,
-            tintOpacity: telemetry.isActive ? 0.11 : 0.05,
-            highlighted: telemetry.isActive
+            tintOpacity: telemetry.isActive ? 0.14 : 0.06,
+            highlighted: telemetry.isActive,
+            interactive: true
         )
     }
 

@@ -11,14 +11,17 @@ struct PowerChartView: View {
                 Label("Biểu đồ công suất thực (W)", systemImage: "chart.xyaxis.line")
                     .font(.subheadline.weight(.semibold))
                     .foregroundColor(.white)
-                Spacer()
-                HStack(spacing: 4) {
-                    glassSegmentButton("Tổng", active: !showPerPort) { showPerPort = false }
-                    glassSegmentButton("4 cổng", active: showPerPort) { showPerPort = true }
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
+                Spacer(minLength: 8)
+                AdaptiveGlassContainer(spacing: 4) {
+                    HStack(spacing: 4) {
+                        glassSegmentButton("Tổng", active: !showPerPort) { showPerPort = false }
+                        glassSegmentButton("4 cổng", active: showPerPort) { showPerPort = true }
+                    }
+                    .padding(3)
+                    .liquidGlassCapsule(tint: .cyan, tintOpacity: 0.08)
                 }
-                .padding(3)
-                .background(Color.white.opacity(0.08), in: Capsule())
-                .overlay(Capsule().strokeBorder(Color.white.opacity(0.18), lineWidth: 0.7))
             }
 
             if samples.count < 2 {
@@ -28,7 +31,7 @@ struct PowerChartView: View {
                         .foregroundColor(.cyan.opacity(0.75))
                     Text("Đang chờ dữ liệu công suất theo thời gian thực từ củ sạc...")
                         .font(.caption)
-                        .foregroundColor(.white.opacity(0.62))
+                        .foregroundColor(.white.opacity(0.65))
                         .multilineTextAlignment(.center)
                 }
                 .frame(maxWidth: .infinity)
@@ -106,7 +109,7 @@ struct PowerChartView: View {
                             if let w = value.as(Double.self) {
                                 Text("\(Int(w))W")
                                     .font(.caption2)
-                                    .foregroundColor(.white.opacity(0.60))
+                                    .foregroundColor(.white.opacity(0.62))
                             }
                         }
                     }
@@ -125,7 +128,7 @@ struct PowerChartView: View {
             }
         }
         .padding(16)
-        .liquidGlass(cornerRadius: 24, tint: .cyan, tintOpacity: 0.07)
+        .liquidGlass(cornerRadius: 24, tint: .cyan, tintOpacity: 0.08)
     }
 
     private var peakPower: Double {
@@ -140,13 +143,10 @@ struct PowerChartView: View {
         } label: {
             Text(title)
                 .font(.caption2.weight(.semibold))
-                .foregroundColor(active ? .white : .white.opacity(0.60))
+                .foregroundColor(active ? .white : .white.opacity(0.62))
                 .padding(.horizontal, 10)
                 .padding(.vertical, 5)
-                .background(
-                    active ? Color.cyan.opacity(0.38) : Color.clear,
-                    in: Capsule()
-                )
+                .background(active ? Color.cyan.opacity(0.40) : Color.clear, in: Capsule())
         }
         .buttonStyle(.plain)
     }
@@ -154,7 +154,7 @@ struct PowerChartView: View {
     private func legendDot(_ title: String, color: Color) -> some View {
         HStack(spacing: 4) {
             Circle().fill(color).frame(width: 7, height: 7)
-            Text(title).foregroundColor(.white.opacity(0.72))
+            Text(title).foregroundColor(.white.opacity(0.74))
         }
     }
 }
