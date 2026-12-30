@@ -2,10 +2,13 @@ name: Build iOS IPA (Cuktech 10 Ultra)
 
 on:
   push:
-    branches: [ main, master ]
+    branches: [ '**' ]
     tags: [ 'v*' ]
   pull_request:
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build-ipa:
