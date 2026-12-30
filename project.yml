@@ -1,0 +1,57 @@
+name: Cuktech10Ultra
+options:
+  bundleIdPrefix: com.cuktech.ultra
+  deploymentTarget:
+    iOS: "16.0"
+  xcodeVersion: "16.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.10"
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    IPHONEOS_DEPLOYMENT_TARGET: "16.0"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    ENABLE_USER_SCRIPT_SANDBOXING: "NO"
+    SWIFT_STRICT_CONCURRENCY: minimal
+targets:
+  Cuktech10Ultra:
+    type: application
+    platform: iOS
+    sources:
+      - path: Cuktech10Ultra
+        excludes:
+          - Info.plist
+    info:
+      path: Cuktech10Ultra/Info.plist
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.cuktech.ultra.ios
+        PRODUCT_NAME: Cuktech10Ultra
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        CODE_SIGN_STYLE: Automatic
+        SUPPORTS_MACCATALYST: "NO"
+        LD_RUNPATH_SEARCH_PATHS:
+          - "$(inherited)"
+          - "@executable_path/Frameworks"
+  Cuktech10UltraTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: Cuktech10UltraTests
+    dependencies:
+      - target: Cuktech10Ultra
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.cuktech.ultra.ios.tests
+        GENERATE_INFOPLIST_FILE: "YES"
+schemes:
+  Cuktech10Ultra:
+    build:
+      targets:
+        Cuktech10Ultra: all
+        Cuktech10UltraTests: [test]
+    test:
+      targets:
+        - Cuktech10UltraTests
