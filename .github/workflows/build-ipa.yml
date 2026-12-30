@@ -28,11 +28,18 @@ jobs:
         run: |
           xcodebuild -version
 
-      - name: Install XcodeGen
-        env:
-          HOMEBREW_NO_AUTO_UPDATE: "1"
-          HOMEBREW_NO_INSTALL_CLEANUP: "1"
-        run: brew install xcodegen
+      - name: Install XcodeGen (prebuilt universal binary)
+        run: |
+          curl -sSL -o /tmp/xcodegen.zip "https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip"
+          unzip -q /tmp/xcodegen.zip -d /tmp/xcodegen
+          if [ -x /tmp/xcodegen/xcodegen/bin/xcodegen ]; then
+            sudo cp /tmp/xcodegen/xcodegen/bin/xcodegen /usr/local/bin/xcodegen
+            sudo mkdir -p /usr/local/share/xcodegen
+            sudo cp -R /tmp/xcodegen/xcodegen/share/xcodegen/* /usr/local/share/xcodegen/ 2>/dev/null || true
+          else
+            HOMEBREW_NO_AUTO_UPDATE=1 brew install xcodegen
+          fi
+          xcodegen --version
 
       - name: Generate Xcode project
         run: xcodegen generate

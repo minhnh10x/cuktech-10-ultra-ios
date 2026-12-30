@@ -1,25 +1,69 @@
 import CoreImage
 import CoreImage.CIFilterBuiltins
+import SafariServices
 import SwiftUI
 import UIKit
+
+private struct SafariPresentationItem: Identifiable {
+    let id = UUID()
+    let url: URL
+}
+
+private struct InAppSafariView: UIViewControllerRepresentable {
+    let url: URL
+
+    func makeUIViewController(context: Context) -> SFSafariViewController {
+        let config = SFSafariViewController.Configuration()
+        config.entersReaderIfAvailable = false
+        config.barCollapsingEnabled = true
+        let vc = SFSafariViewController(url: url, configuration: config)
+        vc.dismissButtonStyle = .close
+        return vc
+    }
+
+    func updateUIViewController(_ uiViewController: SFSafariViewController, context: Context) {}
+}
 
 struct XiaomiQRLoginSheet: View {
     let onImport: (CloudDeviceInfo) -> Void
 
     @Environment(\.dismiss) private var dismiss
+    @State private var loginMethod: LoginMethod = .qrInApp
     @State private var selectedRegion: XiaomiRegion = .cn
     @State private var onlyCuktech: Bool = true
-    @State private var phase: QRPhase = .idle
+
+    // QR flow state
+    @State private var phase: AuthPhase = .idle
     @State private var qrSession: XiaomiQRSession?
     @State private var qrImage: UIImage?
+    @State private var safariItem: SafariPresentationItem?
+
+    // Password flow state
+    @State private var usernameInput: String = ""
+    @State private var passwordInput: String = ""
+
+    // Results & feedback
     @State private var devices: [CloudDeviceInfo] = []
     @State private var statusMessage: String = ""
     @State private var activeTask: Task<Void, Never>?
 
-    private enum QRPhase {
+    private enum LoginMethod: Int, CaseIterable {
+        case qrInApp = 0
+        case password = 1
+
+        var title: String {
+            switch self {
+            case .qrInApp: return "QR / Trong App"
+            case .password: return "Tài khoản & MK"
+            }
+        }
+    }
+
+    private enum AuthPhase {
         case idle
         case loadingQR
         case waitingScan
+        case loggingInPassword
         case fetchingDevices
         case loadedDevices
         case failed(String)
@@ -29,8 +73,8 @@ struct XiaomiQRLoginSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 16) {
-                    // Region Picker (Default Mainland China CN for domestic Cuktech 10 Ultra)
-                    VStack(alignment: .leading, spacing: 6) {
+                    // Region + Filter
+                    VStack(alignment: .leading, spacing: 8) {
                         Text("MÁY CHỦ MI HOME")
                             .font(.caption.weight(.bold))
                             .foregroundColor(.secondary)
@@ -46,10 +90,27 @@ struct XiaomiQRLoginSheet: View {
 
                         Toggle("Chỉ lọc thiết bị Cuktech (njcuk.fitting.ad1204)", isOn: $onlyCuktech)
                             .font(.caption)
-                            .padding(.top, 4)
                     }
 
-                    contentForPhase
+                    // Login Method Switcher
+                    Picker("Phương thức đăng nhập", selection: $loginMethod) {
+                        ForEach(LoginMethod.allCases, id: \.self) { method in
+                            Text(method.title).tag(method)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                    .onChange(of: loginMethod) { _ in
+                        activeTask?.cancel()
+                        safariItem = nil
+                        phase = .idle
+                        statusMessage = ""
+                    }
+
+                    if loginMethod == .qrInApp {
+                        qrContent
+                    } else {
+                        passwordContent
+                    }
                 }
                 .padding(16)
             }
@@ -67,20 +128,26 @@ struct XiaomiQRLoginSheet: View {
             .onDisappear {
                 activeTask?.cancel()
             }
+            .sheet(item: $safariItem) { item in
+                InAppSafariView(url: item.url)
+                    .ignoresSafeArea()
+            }
         }
     }
 
+    // MARK: - QR / In-App Browser Mode
+
     @ViewBuilder
-    private var contentForPhase: some View {
+    private var qrContent: some View {
         switch phase {
         case .idle:
             VStack(spacing: 14) {
                 Image(systemName: "qrcode")
-                    .font(.system(size: 54))
+                    .font(.system(size: 50))
                     .foregroundColor(.cyan)
-                Text("Lấy BLE Token tự động từ Mi Home")
+                Text("Đăng nhập QR ngay trong ứng dụng")
                     .font(.headline)
-                Text("Bản Cuktech 10 Ultra nội địa cần được thêm vào app Mi Home (vùng Trung Quốc đại lục - CN) trước ít nhất 1 lần. Sau khi quét QR xác nhận, app sẽ lấy MAC & 12-byte BLE Token rồi chạy hoàn toàn offline.")
+                Text("Bấm 'Tạo mã QR' rồi bấm 'Mở xác nhận ngay trong app' (giữ kết nối sống liên tục để không bị báo QR hết hạn), hoặc dùng máy khác mở Mi Home quét mã.")
                     .font(.caption)
                     .foregroundColor(.secondary)
                     .multilineTextAlignment(.center)
@@ -100,15 +167,7 @@ struct XiaomiQRLoginSheet: View {
             .background(Color(white: 0.11), in: RoundedRectangle(cornerRadius: 18))
 
         case .loadingQR:
-            VStack(spacing: 12) {
-                ProgressView()
-                    .scaleEffect(1.2)
-                Text("Đang tạo phiên đăng nhập QR với account.xiaomi.com...")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-            }
-            .frame(maxWidth: .infinity)
-            .padding(30)
+            loadingCard("Đang tạo phiên đăng nhập QR mới với account.xiaomi.com...")
 
         case .waitingScan:
             VStack(spacing: 14) {
@@ -117,38 +176,49 @@ struct XiaomiQRLoginSheet: View {
                         .interpolation(.none)
                         .resizable()
                         .scaledToFit()
-                        .frame(width: 220, height: 220)
-                        .padding(14)
+                        .frame(width: 210, height: 210)
+                        .padding(12)
                         .background(Color.white, in: RoundedRectangle(cornerRadius: 16))
                 }
 
                 HStack(spacing: 8) {
                     ProgressView()
-                    Text("Đang chờ bạn xác nhận đăng nhập...")
+                    Text("Kết nối xác thực đang hoạt động...")
                         .font(.subheadline.weight(.medium))
                 }
 
-                Text("Dùng app Mi Home trên máy khác để quét mã trên, HOẶC nhấn nút bên dưới để mở trực tiếp / sao chép link xác nhận trên chính iPhone này.")
+                Text("Nhấn nút xanh bên dưới để mở trang xác nhận Xiaomi NGAY BÊN TRONG APP (không thoát ra Safari ngoài nên mã QR sẽ không bị hết hạn). Sau khi bấm '确认登录', cửa sổ sẽ tự động đóng.")
                     .font(.caption)
                     .foregroundColor(.secondary)
                     .multilineTextAlignment(.center)
 
-                if let session = qrSession {
+                if let session = qrSession, let url = URL(string: session.loginURL) {
+                    Button {
+                        safariItem = SafariPresentationItem(url: url)
+                    } label: {
+                        Label("Mở xác nhận ngay trong app", systemImage: "safari.fill")
+                            .font(.subheadline.weight(.semibold))
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 10)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(.cyan)
+
                     HStack(spacing: 10) {
-                        if let url = URL(string: session.loginURL) {
-                            Link(destination: url) {
-                                Label("Mở xác nhận", systemImage: "safari")
-                                    .font(.caption.weight(.semibold))
-                                    .frame(maxWidth: .infinity)
-                                    .padding(.vertical, 8)
-                            }
-                            .buttonStyle(.borderedProminent)
-                            .tint(.cyan)
+                        Button {
+                            startQRLoginFlow()
+                        } label: {
+                            Label("Làm mới QR", systemImage: "arrow.clockwise")
+                                .font(.caption.weight(.semibold))
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 8)
                         }
+                        .buttonStyle(.bordered)
+                        .tint(.orange)
 
                         Button {
                             UIPasteboard.general.string = session.loginURL
-                            statusMessage = "Đã sao chép link đăng nhập vào bộ nhớ tạm"
+                            statusMessage = "Đã sao chép link đăng nhập"
                         } label: {
                             Label("Chép link", systemImage: "doc.on.doc")
                                 .font(.caption.weight(.semibold))
@@ -168,101 +238,185 @@ struct XiaomiQRLoginSheet: View {
             .padding(16)
             .background(Color(white: 0.11), in: RoundedRectangle(cornerRadius: 18))
 
-        case .fetchingDevices:
-            VStack(spacing: 12) {
-                ProgressView()
-                    .scaleEffect(1.2)
-                Text("Đăng nhập thành công! Đang lấy danh sách củ sạc từ máy chủ \(selectedRegion.rawValue.uppercased())...")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-                    .multilineTextAlignment(.center)
-            }
-            .frame(maxWidth: .infinity)
-            .padding(30)
+        case .fetchingDevices, .loggingInPassword:
+            loadingCard("Đăng nhập thành công! Đang lấy danh sách củ sạc từ máy chủ \(selectedRegion.rawValue.uppercased())...")
 
         case .loadedDevices:
-            VStack(alignment: .leading, spacing: 12) {
-                Text("Chọn củ sạc để nhập BLE Token:")
-                    .font(.subheadline.weight(.semibold))
-
-                if devices.isEmpty {
-                    VStack(spacing: 10) {
-                        Image(systemName: "magnifyingglass")
-                            .font(.title2)
-                            .foregroundColor(.orange)
-                        Text("Không tìm thấy Cuktech 10 Ultra trên vùng \(selectedRegion.rawValue.uppercased()).")
-                            .font(.subheadline.weight(.medium))
-                        Text("Kiểm tra lại bạn đã chọn đúng vùng Trung Quốc (CN) và đã thêm củ sạc trong app Mi Home chưa, hoặc tắt bộ lọc 'Chỉ lọc Cuktech'.")
-                            .font(.caption)
-                            .foregroundColor(.secondary)
-                            .multilineTextAlignment(.center)
-                        Button("Thử lại") {
-                            phase = .idle
-                        }
-                        .buttonStyle(.bordered)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding(16)
-                    .background(Color(white: 0.11), in: RoundedRectangle(cornerRadius: 16))
-                } else {
-                    ForEach(devices) { dev in
-                        Button {
-                            onImport(dev)
-                        } label: {
-                            HStack(spacing: 12) {
-                                Image(systemName: dev.isCuktech10Ultra ? "bolt.batteryblock.fill" : "cpu")
-                                    .font(.title2)
-                                    .foregroundColor(.cyan)
-                                VStack(alignment: .leading, spacing: 3) {
-                                    Text(dev.name)
-                                        .font(.subheadline.weight(.semibold))
-                                        .foregroundColor(.white)
-                                    Text("\(dev.model) • MAC: \(dev.mac)")
-                                        .font(.caption2.monospaced())
-                                        .foregroundColor(.secondary)
-                                    Text("Token: \(dev.bestBLEToken.prefix(8))•••••••• (\(dev.bestBLEToken.count) hex)")
-                                        .font(.caption2.monospaced())
-                                        .foregroundColor(.green)
-                                }
-                                Spacer()
-                                Text("Chọn")
-                                    .font(.caption.weight(.bold))
-                                    .padding(.horizontal, 10)
-                                    .padding(.vertical, 5)
-                                    .background(Color.cyan, in: Capsule())
-                                    .foregroundColor(.black)
-                            }
-                            .padding(12)
-                            .background(Color(white: 0.12), in: RoundedRectangle(cornerRadius: 14))
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
-            }
+            deviceResultsView
 
         case .failed(let msg):
-            VStack(spacing: 12) {
-                Image(systemName: "exclamationmark.triangle.fill")
-                    .font(.largeTitle)
-                    .foregroundColor(.red)
-                Text(msg)
-                    .font(.caption)
-                    .foregroundColor(.white)
-                    .multilineTextAlignment(.center)
-                Button("Thử lại") {
-                    startQRLoginFlow()
-                }
-                .buttonStyle(.borderedProminent)
-                .tint(.cyan)
+            errorCard(msg) {
+                startQRLoginFlow()
             }
-            .frame(maxWidth: .infinity)
-            .padding(20)
-            .background(Color(white: 0.11), in: RoundedRectangle(cornerRadius: 16))
         }
     }
 
+    // MARK: - Direct Username / Password Mode
+
+    @ViewBuilder
+    private var passwordContent: some View {
+        switch phase {
+        case .idle, .loadingQR, .waitingScan:
+            VStack(alignment: .leading, spacing: 14) {
+                Text("Đăng nhập trực tiếp Tài khoản Xiaomi")
+                    .font(.headline)
+                Text("Mật khẩu chỉ gửi trực tiếp tới máy chủ account.xiaomi.com (dạng mã băm MD5) để lấy BLE Token một lần duy nhất và không bao giờ lưu lại trên máy.")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Email / Số điện thoại (+84...) / Mi ID")
+                        .font(.caption2)
+                        .foregroundColor(.secondary)
+                    TextField("Nhập tài khoản Xiaomi...", text: $usernameInput)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .padding(12)
+                        .background(Color(white: 0.16), in: RoundedRectangle(cornerRadius: 12))
+                }
+
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Mật khẩu")
+                        .font(.caption2)
+                        .foregroundColor(.secondary)
+                    SecureField("Nhập mật khẩu...", text: $passwordInput)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .padding(12)
+                        .background(Color(white: 0.16), in: RoundedRectangle(cornerRadius: 12))
+                }
+
+                Button {
+                    startPasswordLoginFlow()
+                } label: {
+                    Label("Đăng nhập & Lấy BLE Token", systemImage: "key.fill")
+                        .font(.subheadline.weight(.semibold))
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 10)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(.cyan)
+                .disabled(usernameInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || passwordInput.isEmpty)
+            }
+            .padding(16)
+            .background(Color(white: 0.11), in: RoundedRectangle(cornerRadius: 18))
+
+        case .loggingInPassword:
+            loadingCard("Đang xác thực tài khoản với account.xiaomi.com...")
+
+        case .fetchingDevices:
+            loadingCard("Đăng nhập thành công! Đang lấy danh sách củ sạc từ máy chủ \(selectedRegion.rawValue.uppercased())...")
+
+        case .loadedDevices:
+            deviceResultsView
+
+        case .failed(let msg):
+            errorCard(msg) {
+                phase = .idle
+            }
+        }
+    }
+
+    // MARK: - Shared Result / Loading / Error Cards
+
+    private var deviceResultsView: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Chọn củ sạc để nhập BLE Token:")
+                .font(.subheadline.weight(.semibold))
+
+            if devices.isEmpty {
+                VStack(spacing: 10) {
+                    Image(systemName: "magnifyingglass")
+                        .font(.title2)
+                        .foregroundColor(.orange)
+                    Text("Không tìm thấy Cuktech 10 Ultra trên vùng \(selectedRegion.rawValue.uppercased()).")
+                        .font(.subheadline.weight(.medium))
+                    Text("Kiểm tra lại bạn đã chọn đúng vùng Trung Quốc (CN) và đã thêm củ sạc trong app Mi Home chưa, hoặc tắt bộ lọc 'Chỉ lọc thiết bị Cuktech'.")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                        .multilineTextAlignment(.center)
+                    Button("Thử lại") {
+                        phase = .idle
+                    }
+                    .buttonStyle(.bordered)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(16)
+                .background(Color(white: 0.11), in: RoundedRectangle(cornerRadius: 16))
+            } else {
+                ForEach(devices) { dev in
+                    Button {
+                        onImport(dev)
+                    } label: {
+                        HStack(spacing: 12) {
+                            Image(systemName: dev.isCuktech10Ultra ? "bolt.batteryblock.fill" : "cpu")
+                                .font(.title2)
+                                .foregroundColor(.cyan)
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(dev.name)
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundColor(.white)
+                                Text("\(dev.model) • MAC: \(dev.mac)")
+                                    .font(.caption2.monospaced())
+                                    .foregroundColor(.secondary)
+                                Text("Token: \(dev.bestBLEToken.prefix(8))•••••••• (\(dev.bestBLEToken.count) hex)")
+                                    .font(.caption2.monospaced())
+                                    .foregroundColor(.green)
+                            }
+                            Spacer()
+                            Text("Chọn")
+                                .font(.caption.weight(.bold))
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 5)
+                                .background(Color.cyan, in: Capsule())
+                                .foregroundColor(.black)
+                        }
+                        .padding(12)
+                        .background(Color(white: 0.12), in: RoundedRectangle(cornerRadius: 14))
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+    }
+
+    private func loadingCard(_ text: String) -> some View {
+        VStack(spacing: 12) {
+            ProgressView()
+                .scaleEffect(1.2)
+            Text(text)
+                .font(.caption)
+                .foregroundColor(.secondary)
+                .multilineTextAlignment(.center)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(30)
+        .background(Color(white: 0.11), in: RoundedRectangle(cornerRadius: 16))
+    }
+
+    private func errorCard(_ msg: String, onRetry: @escaping () -> Void) -> some View {
+        VStack(spacing: 12) {
+            Image(systemName: "exclamationmark.triangle.fill")
+                .font(.largeTitle)
+                .foregroundColor(.red)
+            Text(msg)
+                .font(.caption)
+                .foregroundColor(.white)
+                .multilineTextAlignment(.center)
+            Button("Thử lại", action: onRetry)
+                .buttonStyle(.borderedProminent)
+                .tint(.cyan)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(20)
+        .background(Color(white: 0.11), in: RoundedRectangle(cornerRadius: 16))
+    }
+
+    // MARK: - Actions
+
     private func startQRLoginFlow() {
         activeTask?.cancel()
+        safariItem = nil
         statusMessage = ""
         phase = .loadingQR
         let region = selectedRegion
@@ -272,9 +426,12 @@ struct XiaomiQRLoginSheet: View {
             let client = XiaomiCloudClient(region: region)
             do {
                 let session = try await client.requestQRSession()
+                let renderedImage: UIImage? = session.qrImageData.flatMap { UIImage(data: $0) }
+                    ?? generateQRCode(from: session.loginURL)
+
                 await MainActor.run {
                     self.qrSession = session
-                    self.qrImage = generateQRCode(from: session.loginURL)
+                    self.qrImage = renderedImage
                     self.phase = .waitingScan
                 }
 
@@ -284,6 +441,8 @@ struct XiaomiQRLoginSheet: View {
                 )
 
                 await MainActor.run {
+                    // Auto-dismiss in-app Safari confirmation sheet as soon as login succeeds
+                    self.safariItem = nil
                     self.phase = .fetchingDevices
                 }
 
@@ -293,7 +452,40 @@ struct XiaomiQRLoginSheet: View {
                     self.phase = .loadedDevices
                 }
             } catch is CancellationError {
-                // Dismissed by user
+                // Cancelled by user
+            } catch {
+                await MainActor.run {
+                    self.safariItem = nil
+                    self.phase = .failed(error.localizedDescription)
+                }
+            }
+        }
+    }
+
+    private func startPasswordLoginFlow() {
+        activeTask?.cancel()
+        statusMessage = ""
+        phase = .loggingInPassword
+        let region = selectedRegion
+        let filterCuktech = onlyCuktech
+        let user = usernameInput
+        let pass = passwordInput
+
+        activeTask = Task {
+            let client = XiaomiCloudClient(region: region)
+            do {
+                try await client.loginWithPassword(username: user, password: pass)
+                await MainActor.run {
+                    self.passwordInput = ""
+                    self.phase = .fetchingDevices
+                }
+                let found = try await client.listDevices(onlyCuktech: filterCuktech)
+                await MainActor.run {
+                    self.devices = found
+                    self.phase = .loadedDevices
+                }
+            } catch is CancellationError {
+                // Cancelled by user
             } catch {
                 await MainActor.run {
                     self.phase = .failed(error.localizedDescription)
