@@ -1,6 +1,9 @@
 import Combine
 import Foundation
 import SwiftUI
+#if canImport(UIKit)
+import UIKit
+#endif
 
 public struct PowerSample: Identifiable, Equatable, Sendable {
     public let id = UUID()
@@ -44,10 +47,17 @@ public final class ChargerViewModel: ObservableObject {
     @Published public var isScanning: Bool = false
     @Published public var scanError: String?
 
-    // UI Feedback
+    // UI Feedback & App Preferences
     @Published public var statusToast: String?
     @Published public var isPerformingCommand: Bool = false
     @Published public var autoPollEnabled: Bool = true
+    @Published public var keepScreenAwake: Bool {
+        didSet {
+            ChargerStorage.shared.saveKeepScreenAwake(keepScreenAwake)
+            applyScreenAwakePolicy()
+            showToast(keepScreenAwake ? "Đã bật giữ màn hình luôn sáng" : "Đã tắt giữ màn hình luôn sáng")
+        }
+    }
 
     private var client: CuktechUltraClient?
     private let scanner = CuktechBLEScanner()
@@ -59,6 +69,13 @@ public final class ChargerViewModel: ObservableObject {
     public init() {
         self.profile = ChargerStorage.shared.loadProfile()
         self.bleTokenHex = ChargerStorage.shared.loadBLEToken()
+        self.keepScreenAwake = ChargerStorage.shared.loadKeepScreenAwake()
+        applyScreenAwakePolicy()
+    }
+
+    public var displayChargerName: String {
+        let trimmed = profile.name.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? "CUKTECH 10 Ultra" : trimmed
     }
 
     public var hasConfiguredToken: Bool {
@@ -66,10 +83,28 @@ public final class ChargerViewModel: ObservableObject {
         return cleaned.count == 24 || cleaned.count == 32
     }
 
+    public func applyScreenAwakePolicy() {
+        #if canImport(UIKit)
+        UIApplication.shared.isIdleTimerDisabled = keepScreenAwake
+        #endif
+    }
+
     // MARK: - Persistence
 
-    public func saveCredentials(name: String? = nil, mac: String, token: String, peripheralUUID: String? = nil, model: String? = nil) {
-        if let name, !name.isEmpty { profile.name = name }
+    public func renameCharger(_ newName: String) {
+        let trimmed = newName.trimmingCharacters(in: .whitespacesAndNewlines)
+        profile.name = trimmed.isEmpty ? "CUKTECH 10 Ultra" : trimmed
+        ChargerStorage.shared.saveProfile(profile)
+        showToast("Đã đổi tên thành \(profile.name)")
+    }
+
+    public func saveCredentials(name: String? = nil, mac: String, token: String, peripheralUUID: String? = nil, model: String? = nil, silent: Bool = false) {
+        if let name {
+            let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !trimmed.isEmpty {
+                profile.name = trimmed
+            }
+        }
         profile.mac = mac.isEmpty ? "" : CuktechCodec.normalizeMAC(mac)
         if let peripheralUUID { profile.peripheralUUID = peripheralUUID }
         if let model, !model.isEmpty { profile.model = model }
@@ -77,12 +112,16 @@ public final class ChargerViewModel: ObservableObject {
 
         ChargerStorage.shared.saveProfile(profile)
         ChargerStorage.shared.saveBLEToken(bleTokenHex)
-        showToast("Đã lưu thông tin củ sạc vào Keychain")
+        if !silent {
+            showToast("Đã lưu thông tin củ sạc vào Keychain")
+        }
     }
 
     public func importFromCloudDevice(_ device: CloudDeviceInfo) {
+        let hasCustomName = !profile.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
+            profile.name != "CUKTECH 10 Ultra"
         saveCredentials(
-            name: device.name,
+            name: hasCustomName ? profile.name : device.name,
             mac: device.mac,
             token: device.bestBLEToken,
             peripheralUUID: "",
@@ -127,7 +166,9 @@ public final class ChargerViewModel: ObservableObject {
         if let mac = item.mac, !mac.isEmpty {
             profile.mac = mac
         }
-        if !item.name.isEmpty {
+        let hasCustomName = !profile.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
+            profile.name != "CUKTECH 10 Ultra"
+        if !hasCustomName, !item.name.isEmpty {
             profile.name = item.name
         }
         ChargerStorage.shared.saveProfile(profile)
@@ -139,13 +180,16 @@ public final class ChargerViewModel: ObservableObject {
 
     public func connectRealDevice() {
         guard hasConfiguredToken else {
-            phase = .error("Vui lòng nhập hoặc lấy BLE Token (24 ký tự hex) trong tab Thiết bị trước khi kết nối.")
+            let msg = "Vui lòng nhập hoặc lấy BLE Token (24 ký tự hex) trong tab Thiết bị trước khi kết nối."
+            phase = .error(msg)
+            showToast("Chưa có BLE Token hợp lệ")
             return
         }
         stopScan()
         Task {
             await disconnectInternal()
             phase = .connecting("Đang tìm và bắt tay StandardAuth...")
+            showToast("Đang kết nối tới \(displayChargerName)...")
             do {
                 let uuid = UUID(uuidString: profile.peripheralUUID)
                 let transport = CoreBluetoothTransport(
@@ -161,6 +205,7 @@ public final class ChargerViewModel: ObservableObject {
                 await attachAndConnect(newClient)
             } catch {
                 phase = .error(error.localizedDescription)
+                showToast("Kết nối thất bại")
             }
         }
     }
@@ -196,10 +241,12 @@ public final class ChargerViewModel: ObservableObject {
             }
             applyIncomingState(initialState)
             phase = .connected
+            showToast("Đã kết nối thành công với \(displayChargerName)")
             startBackgroundPolling()
         } catch {
             self.client = nil
             phase = .error(error.localizedDescription)
+            showToast("Không thể kết nối: \(error.localizedDescription)")
         }
     }
 
@@ -274,20 +321,22 @@ public final class ChargerViewModel: ObservableObject {
     }
 
     public func setPortTimer(_ port: ChargerPort, minutes: Int) {
-        let msg = minutes == 0 ? "Đã hủy hẹn giờ \(port.displayName)" : "Hẹn tắt \(port.displayName) sau \(minutes) phút"
+        let msg = minutes == 0
+            ? "Đã tắt hẹn giờ \(port.displayName)"
+            : "Hẹn tắt \(port.displayName) sau \(CuktechCodec.formatTimerVerbose(minutes))"
         runCommand(successMessage: msg) { client in
             try await client.setPortTimer(port, minutes: minutes)
         }
     }
 
     public func setUSBAAlwaysOn(_ enabled: Bool) {
-        runCommand(successMessage: "Dòng nhỏ USB-A: \(enabled ? "Bật (4 giờ)" : "Tắt")") { client in
+        runCommand(successMessage: "Sạc dòng nhỏ Cổng A: \(enabled ? "Bật (4 giờ)" : "Tắt")") { client in
             try await client.setUSBAAlwaysOn(enabled)
         }
     }
 
     public func setScreenTimeout(_ timeout: ScreenTimeout) {
-        runCommand(successMessage: "Tắt màn hình: \(timeout.title)") { client in
+        runCommand(successMessage: "Thời gian sáng màn hình: \(timeout.title)") { client in
             try await client.setScreenTimeout(timeout)
         }
     }
@@ -299,7 +348,7 @@ public final class ChargerViewModel: ObservableObject {
     }
 
     public func setScreenOffWhileIdle(_ enabled: Bool) {
-        runCommand(successMessage: "Tắt màn hình khi rảnh: \(enabled ? "Bật" : "Tắt")") { client in
+        runCommand(successMessage: "Tự tắt màn hình khi không tải: \(enabled ? "Bật" : "Tắt")") { client in
             try await client.setScreenOffWhileIdle(enabled)
         }
     }

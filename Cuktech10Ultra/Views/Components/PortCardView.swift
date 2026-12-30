@@ -87,8 +87,9 @@ struct PortCardView: View {
                         .overlay(Capsule().strokeBorder(accentColor.opacity(0.55), lineWidth: 0.8))
                 }
             }
+            .frame(minHeight: 34)
 
-            // Row 3: Voltage / Current + Timer button
+            // Row 3: Voltage / Current + Timer button (fixed height so all 4 cards align)
             HStack(spacing: 6) {
                 Label(String(format: "%.1fV", telemetry.voltageV), systemImage: "bolt")
                     .font(.caption2.monospacedDigit().weight(.medium))
@@ -105,7 +106,7 @@ struct PortCardView: View {
                     Button(action: onTapTimer) {
                         HStack(spacing: 3) {
                             Image(systemName: "timer")
-                            Text("\(telemetry.delayMinutes)p")
+                            Text(CuktechCodec.formatTimerBadge(telemetry.delayMinutes))
                         }
                         .font(.caption2.weight(.semibold))
                         .foregroundColor(.orange)
@@ -128,20 +129,25 @@ struct PortCardView: View {
                     .buttonStyle(.plain)
                 }
             }
+            .frame(height: 26)
 
-            if telemetry.sharedC3A {
-                Text("C3 & USB-A chia sẻ 5V")
-                    .font(.caption2.weight(.medium))
-                    .foregroundColor(.orange)
-                    .lineLimit(1)
-            } else if telemetry.sessionEnergyWh > 0.005 {
-                Text(String(format: "Phiên sạc: %.2f Wh", telemetry.sessionEnergyWh))
-                    .font(.caption2.monospacedDigit())
-                    .foregroundColor(.white.opacity(0.55))
-                    .lineLimit(1)
+            // Row 4: Always-present metadata line so cards never stretch unevenly
+            Group {
+                if telemetry.sharedC3A {
+                    Text("Cổng C3 & A chia sẻ 5V")
+                        .font(.caption2.weight(.medium))
+                        .foregroundColor(.orange)
+                } else {
+                    Text(String(format: "Phiên sạc: %.2f Wh", telemetry.sessionEnergyWh))
+                        .font(.caption2.monospacedDigit())
+                        .foregroundColor(.white.opacity(telemetry.sessionEnergyWh > 0.005 ? 0.65 : 0.34))
+                }
             }
+            .lineLimit(1)
+            .minimumScaleFactor(0.85)
+            .frame(height: 15, alignment: .leading)
 
-            // Row 4: Luminous power progress bar
+            // Row 5: Luminous power progress bar
             GeometryReader { geo in
                 ZStack(alignment: .leading) {
                     Capsule()
@@ -162,7 +168,7 @@ struct PortCardView: View {
             .frame(height: 5.5)
         }
         .padding(14)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .liquidGlass(
             cornerRadius: 22,
             tint: accentColor,

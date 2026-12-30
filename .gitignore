@@ -8,3 +8,5 @@ DerivedData/
 *.p12
 *.cer
 xcuserdata/
+dist/
+dist-*/

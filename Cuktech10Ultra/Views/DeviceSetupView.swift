@@ -3,6 +3,7 @@ import SwiftUI
 struct DeviceSetupView: View {
     @ObservedObject var viewModel: ChargerViewModel
 
+    @State private var nameInput: String = ""
     @State private var macInput: String = ""
     @State private var tokenInput: String = ""
     @State private var showTokenText: Bool = false
@@ -58,6 +59,17 @@ struct DeviceSetupView: View {
                     LiquidSectionHeader(title: "Bước 2 • Thông tin củ sạc (Keychain)", icon: "key.fill")
                     VStack(alignment: .leading, spacing: 14) {
                         VStack(alignment: .leading, spacing: 5) {
+                            Text("Tên hiển thị củ sạc")
+                                .font(.caption2)
+                                .foregroundColor(.white.opacity(0.62))
+                            TextField("CUKTECH 10 Ultra", text: $nameInput)
+                                .font(.subheadline)
+                                .padding(12)
+                                .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color.white.opacity(0.16), lineWidth: 0.8))
+                        }
+
+                        VStack(alignment: .leading, spacing: 5) {
                             Text("Địa chỉ MAC Bluetooth (không bắt buộc nếu chọn từ danh sách quét)")
                                 .font(.caption2)
                                 .foregroundColor(.white.opacity(0.62))
@@ -109,27 +121,98 @@ struct DeviceSetupView: View {
                             }
                         }
 
+                        // Live Connection Status Strip
+                        switch viewModel.phase {
+                        case .connecting(let statusText):
+                            HStack(spacing: 8) {
+                                ProgressView()
+                                    .tint(.cyan)
+                                    .scaleEffect(0.85)
+                                Text(statusText)
+                                    .font(.caption.weight(.medium))
+                                    .foregroundColor(.cyan)
+                                Spacer()
+                            }
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 9)
+                            .background(Color.cyan.opacity(0.14), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        case .connected:
+                            HStack(spacing: 8) {
+                                Image(systemName: "checkmark.circle.fill")
+                                    .foregroundColor(.green)
+                                Text("Đã kết nối BLE thành công với \(viewModel.displayChargerName)")
+                                    .font(.caption.weight(.medium))
+                                    .foregroundColor(.green)
+                                Spacer()
+                            }
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 9)
+                            .background(Color.green.opacity(0.14), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        case .error(let errMsg):
+                            HStack(alignment: .top, spacing: 8) {
+                                Image(systemName: "exclamationmark.triangle.fill")
+                                    .foregroundColor(.red)
+                                Text(errMsg)
+                                    .font(.caption)
+                                    .foregroundColor(.red.opacity(0.95))
+                                Spacer()
+                            }
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 9)
+                            .background(Color.red.opacity(0.14), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        case .disconnected:
+                            EmptyView()
+                        }
+
                         AdaptiveGlassContainer(spacing: 10) {
                             HStack(spacing: 10) {
                                 Button {
-                                    viewModel.saveCredentials(mac: macInput, token: tokenInput)
+                                    viewModel.saveCredentials(name: nameInput, mac: macInput, token: tokenInput)
                                 } label: {
                                     Label("Lưu cấu hình", systemImage: "checkmark.shield.fill")
                                         .font(.caption.weight(.semibold))
+                                        .lineLimit(1)
                                         .frame(maxWidth: .infinity)
                                 }
                                 .adaptiveGlassButton(tint: .cyan, prominent: false)
 
-                                Button {
-                                    viewModel.saveCredentials(mac: macInput, token: tokenInput)
-                                    viewModel.connectRealDevice()
-                                } label: {
-                                    Label("Kết nối ngay", systemImage: "bolt.horizontal.fill")
-                                        .font(.caption.weight(.semibold))
+                                if viewModel.phase.isConnected {
+                                    Button {
+                                        viewModel.disconnect()
+                                    } label: {
+                                        Label("Ngắt kết nối", systemImage: "bolt.slash.fill")
+                                            .font(.caption.weight(.semibold))
+                                            .lineLimit(1)
+                                            .frame(maxWidth: .infinity)
+                                    }
+                                    .adaptiveGlassButton(tint: .red, prominent: true)
+                                } else if viewModel.phase.isBusy {
+                                    Button {} label: {
+                                        HStack(spacing: 6) {
+                                            ProgressView()
+                                                .tint(.white)
+                                                .scaleEffect(0.8)
+                                            Text("Đang kết nối...")
+                                                .font(.caption.weight(.semibold))
+                                                .lineLimit(1)
+                                        }
                                         .frame(maxWidth: .infinity)
+                                    }
+                                    .adaptiveGlassButton(tint: .cyan, prominent: false)
+                                    .disabled(true)
+                                } else {
+                                    Button {
+                                        viewModel.saveCredentials(name: nameInput, mac: macInput, token: tokenInput, silent: true)
+                                        viewModel.connectRealDevice()
+                                    } label: {
+                                        Label("Kết nối ngay", systemImage: "bolt.horizontal.fill")
+                                            .font(.caption.weight(.semibold))
+                                            .lineLimit(1)
+                                            .frame(maxWidth: .infinity)
+                                    }
+                                    .adaptiveGlassButton(tint: .green, prominent: true)
+                                    .disabled(tokenInput.trimmingCharacters(in: .whitespacesAndNewlines).count < 24)
                                 }
-                                .adaptiveGlassButton(tint: .green, prominent: true)
-                                .disabled(tokenInput.trimmingCharacters(in: .whitespacesAndNewlines).count < 24)
                             }
                         }
                     }
@@ -275,8 +358,12 @@ struct DeviceSetupView: View {
             }
             .navigationTitle("Kết nối thiết bị")
             .onAppear {
+                nameInput = viewModel.displayChargerName
                 macInput = viewModel.profile.mac
                 tokenInput = viewModel.bleTokenHex
+            }
+            .onChange(of: viewModel.profile.name) { _ in
+                nameInput = viewModel.displayChargerName
             }
             .onDisappear {
                 viewModel.stopScan()
@@ -284,6 +371,7 @@ struct DeviceSetupView: View {
             .sheet(isPresented: $showQRLoginSheet) {
                 XiaomiQRLoginSheet { importedDevice in
                     viewModel.importFromCloudDevice(importedDevice)
+                    nameInput = viewModel.displayChargerName
                     macInput = viewModel.profile.mac
                     tokenInput = viewModel.bleTokenHex
                     showQRLoginSheet = false
@@ -293,6 +381,7 @@ struct DeviceSetupView: View {
                 Button("Hủy", role: .cancel) {}
                 Button("Xóa", role: .destructive) {
                     viewModel.clearSavedCredentials()
+                    nameInput = viewModel.displayChargerName
                     macInput = ""
                     tokenInput = ""
                 }

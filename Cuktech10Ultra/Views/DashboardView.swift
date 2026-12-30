@@ -4,6 +4,8 @@ struct DashboardView: View {
     @ObservedObject var viewModel: ChargerViewModel
     @Binding var selectedTab: Int
     @State private var timerTargetPort: ChargerPort?
+    @State private var showRenameAlert = false
+    @State private var renameDraft = ""
 
     private let columns = [
         GridItem(.flexible(), spacing: 12),
@@ -59,7 +61,7 @@ struct DashboardView: View {
                     .padding(.bottom, 28)
                 }
             }
-            .navigationTitle("CUKTECH 10 Ultra")
+            .navigationTitle(viewModel.displayChargerName)
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) {
                     connectionBadge
@@ -72,8 +74,22 @@ struct DashboardView: View {
                             Image(systemName: "arrow.clockwise")
                         }
                         .disabled(viewModel.isPerformingCommand)
+                    }
 
-                        Menu {
+                    Menu {
+                        Button {
+                            renameDraft = viewModel.displayChargerName
+                            showRenameAlert = true
+                        } label: {
+                            Label("Đổi tên củ sạc", systemImage: "pencil")
+                        }
+
+                        Toggle(isOn: $viewModel.keepScreenAwake) {
+                            Label("Giữ màn hình luôn bật", systemImage: "sun.max.fill")
+                        }
+
+                        if viewModel.phase.isConnected {
+                            Divider()
                             Button {
                                 viewModel.resetSessionEnergy()
                             } label: {
@@ -84,11 +100,20 @@ struct DashboardView: View {
                             } label: {
                                 Label("Ngắt kết nối BLE", systemImage: "bolt.slash.fill")
                             }
-                        } label: {
-                            Image(systemName: "ellipsis")
                         }
+                    } label: {
+                        Image(systemName: "ellipsis")
                     }
                 }
+            }
+            .alert("Đổi tên củ sạc", isPresented: $showRenameAlert) {
+                TextField("Nhập tên hiển thị...", text: $renameDraft)
+                Button("Hủy", role: .cancel) {}
+                Button("Lưu") {
+                    viewModel.renameCharger(renameDraft)
+                }
+            } message: {
+                Text("Tên này sẽ hiển thị trên thanh tiêu đề và các thông báo kết nối.")
             }
             .sheet(item: $timerTargetPort) { port in
                 PortTimerSheet(
@@ -99,7 +124,7 @@ struct DashboardView: View {
                         timerTargetPort = nil
                     }
                 )
-                .presentationDetents([.medium])
+                .presentationDetents([.fraction(0.68), .large])
             }
         }
     }
@@ -116,8 +141,10 @@ struct DashboardView: View {
                 .font(.caption.weight(.semibold))
                 .foregroundColor(.white.opacity(0.92))
                 .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
         }
-        .padding(.horizontal, 8)
+        .fixedSize(horizontal: true, vertical: false)
+        .padding(.horizontal, 6)
     }
 
     private var statusDotColor: Color {
@@ -131,9 +158,9 @@ struct DashboardView: View {
 
     private var statusShortText: String {
         switch viewModel.phase {
-        case .connected: return "BLE Trực tiếp"
+        case .connected: return "Đã kết nối"
         case .connecting: return "Đang nối..."
-        case .disconnected: return "Chưa kết nối"
+        case .disconnected: return "Chưa nối"
         case .error: return "Lỗi BLE"
         }
     }
@@ -251,7 +278,7 @@ struct DashboardView: View {
                     }
                 } label: {
                     Label(
-                        viewModel.hasConfiguredToken ? "Kết nối Cuktech 10 Ultra" : "Thiết lập BLE Token",
+                        viewModel.hasConfiguredToken ? "Kết nối \(viewModel.displayChargerName)" : "Thiết lập BLE Token",
                         systemImage: viewModel.hasConfiguredToken ? "bolt.horizontal.fill" : "key.fill"
                     )
                     .font(.subheadline.weight(.semibold))
@@ -318,21 +345,39 @@ struct DashboardView: View {
     }
 }
 
-// MARK: - Port Timer Picker Sheet
+// MARK: - Port Timer Picker Sheet (Minute-by-minute dual wheel matching Mi Home)
 
 struct PortTimerSheet: View {
     let port: ChargerPort
     let currentMinutes: Int
     let onSave: (Int) -> Void
 
+    @Environment(\.dismiss) private var dismiss
+    @State private var selectedHours: Int
     @State private var selectedMinutes: Int
-    private let presets = [0, 30, 60, 90, 120, 180, 240, 360]
+
+    private let presets: [(label: String, minutes: Int)] = [
+        ("Tắt", 0),
+        ("15p", 15),
+        ("30p", 30),
+        ("1 giờ", 60),
+        ("2 giờ", 120),
+        ("4 giờ", 240),
+        ("8 giờ", 480),
+        ("12 giờ", 720),
+    ]
 
     init(port: ChargerPort, currentMinutes: Int, onSave: @escaping (Int) -> Void) {
         self.port = port
         self.currentMinutes = currentMinutes
         self.onSave = onSave
-        _selectedMinutes = State(initialValue: currentMinutes)
+        let clamped = max(0, min(1439, currentMinutes))
+        _selectedHours = State(initialValue: clamped / 60)
+        _selectedMinutes = State(initialValue: clamped % 60)
+    }
+
+    private var totalMinutes: Int {
+        selectedHours * 60 + selectedMinutes
     }
 
     var body: some View {
@@ -341,32 +386,80 @@ struct PortTimerSheet: View {
                 LiquidAmbientCanvas(intensity: 0.35)
 
                 VStack(spacing: 16) {
-                    VStack(spacing: 14) {
-                        Stepper(value: $selectedMinutes, in: 0...1440, step: 15) {
-                            HStack {
-                                Text("Thời gian tự ngắt")
-                                    .foregroundColor(.white)
-                                Spacer()
-                                Text(selectedMinutes == 0 ? "Tắt hẹn giờ" : "\(selectedMinutes) phút")
+                    VStack(spacing: 12) {
+                        HStack {
+                            Text("Thời gian tự ngắt")
+                                .font(.subheadline)
+                                .foregroundColor(.white.opacity(0.76))
+                            Spacer()
+                            Text(CuktechCodec.formatTimerVerbose(totalMinutes))
+                                .font(.subheadline.weight(.bold).monospacedDigit())
+                                .foregroundColor(totalMinutes > 0 ? .cyan : .white.opacity(0.60))
+                        }
+
+                        // Dual wheel pickers: Hours (00..23) & Minutes (00..59)
+                        HStack(spacing: 0) {
+                            HStack(spacing: 2) {
+                                Picker("Giờ", selection: $selectedHours) {
+                                    ForEach(0..<24, id: \.self) { hour in
+                                        Text(String(format: "%02d", hour))
+                                            .font(.title2.weight(.semibold).monospacedDigit())
+                                            .foregroundColor(.white)
+                                            .tag(hour)
+                                    }
+                                }
+                                .pickerStyle(.wheel)
+                                .frame(maxWidth: .infinity)
+                                .clipped()
+
+                                Text("giờ")
+                                    .font(.subheadline.weight(.semibold))
                                     .foregroundColor(.cyan)
-                                    .fontWeight(.bold)
+                                    .fixedSize()
+                                    .padding(.trailing, 8)
+                            }
+
+                            HStack(spacing: 2) {
+                                Picker("Phút", selection: $selectedMinutes) {
+                                    ForEach(0..<60, id: \.self) { minute in
+                                        Text(String(format: "%02d", minute))
+                                            .font(.title2.weight(.semibold).monospacedDigit())
+                                            .foregroundColor(.white)
+                                            .tag(minute)
+                                    }
+                                }
+                                .pickerStyle(.wheel)
+                                .frame(maxWidth: .infinity)
+                                .clipped()
+
+                                Text("phút")
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundColor(.cyan)
+                                    .fixedSize()
+                                    .padding(.trailing, 4)
                             }
                         }
+                        .frame(height: 150)
 
                         AdaptiveGlassContainer(spacing: 8) {
                             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 4), spacing: 8) {
-                                ForEach(presets, id: \.self) { min in
+                                ForEach(presets, id: \.minutes) { preset in
+                                    let isSelected = totalMinutes == preset.minutes
                                     Button {
-                                        selectedMinutes = min
+                                        withAnimation(.easeInOut(duration: 0.18)) {
+                                            selectedHours = preset.minutes / 60
+                                            selectedMinutes = preset.minutes % 60
+                                        }
                                     } label: {
-                                        Text(min == 0 ? "Tắt" : "\(min)p")
+                                        Text(preset.label)
                                             .font(.caption.weight(.semibold))
+                                            .lineLimit(1)
                                             .frame(maxWidth: .infinity)
-                                            .padding(.vertical, 9)
+                                            .padding(.vertical, 8)
                                             .liquidGlassCapsule(
-                                                tint: selectedMinutes == min ? .cyan : .white,
-                                                tintOpacity: selectedMinutes == min ? 0.32 : 0.06,
-                                                highlighted: selectedMinutes == min,
+                                                tint: isSelected ? .cyan : .white,
+                                                tintOpacity: isSelected ? 0.32 : 0.06,
+                                                highlighted: isSelected,
                                                 interactive: true
                                             )
                                             .foregroundColor(.white)
@@ -379,16 +472,29 @@ struct PortTimerSheet: View {
                     .padding(16)
                     .liquidGlass(cornerRadius: 24, tint: .cyan, tintOpacity: 0.08)
 
-                    Button {
-                        onSave(selectedMinutes)
-                    } label: {
-                        Text("Lưu hẹn giờ \(port.displayName)")
-                            .font(.subheadline.weight(.semibold))
-                            .frame(maxWidth: .infinity)
-                    }
-                    .adaptiveGlassButton(tint: .cyan, prominent: true)
+                    AdaptiveGlassContainer(spacing: 12) {
+                        HStack(spacing: 12) {
+                            Button {
+                                dismiss()
+                            } label: {
+                                Text("Hủy")
+                                    .font(.subheadline.weight(.semibold))
+                                    .frame(maxWidth: .infinity)
+                            }
+                            .adaptiveGlassButton(tint: .white, prominent: false)
 
-                    Spacer()
+                            Button {
+                                onSave(totalMinutes)
+                            } label: {
+                                Text("Lưu hẹn giờ")
+                                    .font(.subheadline.weight(.semibold))
+                                    .frame(maxWidth: .infinity)
+                            }
+                            .adaptiveGlassButton(tint: .cyan, prominent: true)
+                        }
+                    }
+
+                    Spacer(minLength: 0)
                 }
                 .padding(16)
             }

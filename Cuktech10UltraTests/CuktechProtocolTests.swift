@@ -128,6 +128,14 @@ final class CuktechProtocolTests: XCTestCase {
         XCTAssertEqual(state.sceneMode, .turboSingle)
         XCTAssertFalse(state.needsWatchdogFirmwareUpdate)
 
+        XCTAssertEqual(ChargerPort.c1.displayName, "Cổng C1")
+        XCTAssertEqual(ChargerPort.a.displayName, "Cổng A")
+        XCTAssertEqual(CuktechCodec.formatTimerBadge(0), "Tắt")
+        XCTAssertEqual(CuktechCodec.formatTimerBadge(45), "45p")
+        XCTAssertEqual(CuktechCodec.formatTimerBadge(120), "2g")
+        XCTAssertEqual(CuktechCodec.formatTimerBadge(125), "2g05")
+        XCTAssertEqual(CuktechCodec.formatTimerVerbose(65), "1 giờ 5 phút")
+
         // Xiaomi Cloud RC4-1024-drop roundtrip & MD5 uppercase hash
         XCTAssertEqual(XiaomiCloudClient.md5Uppercase("hello"), "5D41402ABC4B2A76B9719D911017C592")
         let rc4Key = Data("0123456789abcdef".utf8)

@@ -72,28 +72,28 @@ struct PowerChartView: View {
                             LineMark(
                                 x: .value("Thời gian", item.timestamp),
                                 y: .value("W", item.c1W),
-                                series: .value("Cổng", "C1")
+                                series: .value("Cổng", "Cổng C1")
                             )
                             .foregroundStyle(Color(red: 0.10, green: 0.84, blue: 1.0))
 
                             LineMark(
                                 x: .value("Thời gian", item.timestamp),
                                 y: .value("W", item.c2W),
-                                series: .value("Cổng", "C2")
+                                series: .value("Cổng", "Cổng C2")
                             )
                             .foregroundStyle(Color(red: 0.22, green: 0.92, blue: 0.68))
 
                             LineMark(
                                 x: .value("Thời gian", item.timestamp),
                                 y: .value("W", item.c3W),
-                                series: .value("Cổng", "C3")
+                                series: .value("Cổng", "Cổng C3")
                             )
                             .foregroundStyle(Color(red: 0.68, green: 0.56, blue: 1.0))
 
                             LineMark(
                                 x: .value("Thời gian", item.timestamp),
                                 y: .value("W", item.aW),
-                                series: .value("Cổng", "USB-A")
+                                series: .value("Cổng", "Cổng A")
                             )
                             .foregroundStyle(Color(red: 1.0, green: 0.68, blue: 0.22))
                         }
@@ -117,11 +117,11 @@ struct PowerChartView: View {
                 .frame(height: 170)
 
                 if showPerPort {
-                    HStack(spacing: 14) {
-                        legendDot("C1", color: Color(red: 0.10, green: 0.84, blue: 1.0))
-                        legendDot("C2", color: Color(red: 0.22, green: 0.92, blue: 0.68))
-                        legendDot("C3", color: Color(red: 0.68, green: 0.56, blue: 1.0))
-                        legendDot("USB-A", color: Color(red: 1.0, green: 0.68, blue: 0.22))
+                    HStack(spacing: 12) {
+                        legendDot("Cổng C1", color: Color(red: 0.10, green: 0.84, blue: 1.0))
+                        legendDot("Cổng C2", color: Color(red: 0.22, green: 0.92, blue: 0.68))
+                        legendDot("Cổng C3", color: Color(red: 0.68, green: 0.56, blue: 1.0))
+                        legendDot("Cổng A", color: Color(red: 1.0, green: 0.68, blue: 0.22))
                     }
                     .font(.caption2)
                 }

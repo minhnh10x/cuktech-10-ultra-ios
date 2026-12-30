@@ -76,10 +76,10 @@ public enum ChargerPort: String, CaseIterable, Identifiable, Sendable {
 
     public var displayName: String {
         switch self {
-        case .c1: return "USB-C1"
-        case .c2: return "USB-C2"
-        case .c3: return "USB-C3"
-        case .a: return "USB-A"
+        case .c1: return "Cổng C1"
+        case .c2: return "Cổng C2"
+        case .c3: return "Cổng C3"
+        case .a: return "Cổng A"
         }
     }
 
@@ -129,19 +129,48 @@ public enum SceneMode: UInt8, CaseIterable, Identifiable, Sendable {
 
     public var title: String {
         switch self {
-        case .aiSmart: return "AI Thông minh"
-        case .digitalEco: return "Hệ sinh thái số"
-        case .turboSingle: return "Đơn cổng tối đa"
-        case .balanced: return "Phân bổ cân bằng"
+        case .aiSmart: return "Chế độ AI"
+        case .digitalEco: return "Chế độ Đa thiết bị (Hybrid)"
+        case .turboSingle: return "Ưu tiên 1 Laptop"
+        case .balanced: return "Sạc 2 Laptop cân bằng"
         }
     }
 
     public var subtitle: String {
         switch self {
-        case .aiSmart: return "ADC 2.0 tự động tối ưu công suất theo thiết bị"
-        case .digitalEco: return "Ưu tiên ổn định khi sạc đồng thời nhiều thiết bị"
-        case .turboSingle: return "Dồn tối đa công suất 120W/100W cho cổng chính"
-        case .balanced: return "Chia đều công suất giữa C1 và C2 (65W + 55W)"
+        case .aiSmart:
+            return "Tự động nhận diện thiết bị và điều chỉnh công suất đầu ra tối ưu, không cần cài đặt thủ công."
+        case .digitalEco:
+            return "Sạc nhanh đồng bộ nhiều thiết bị cùng lúc, cấp nguồn tối ưu cho trọn bộ hệ sinh thái."
+        case .turboSingle:
+            return "Ưu tiên công suất cao nhất cho 1 laptop và tự động chia nguồn thông minh cho thiết bị khác."
+        case .balanced:
+            return "Phân bổ công suất cân bằng cho 2 laptop cùng lúc, đảm bảo cả hiệu suất sạc và tuổi thọ pin."
+        }
+    }
+
+    public var allocationHighlights: [String] {
+        switch self {
+        case .aiSmart:
+            return []
+        case .digitalEco:
+            return [
+                "C1 70W (Laptop) + C2 (Tablet/ĐT)",
+                "C1 70W + C2 (Tablet) + C3 (ĐT)",
+                "C1 70W + C2 (ĐT) + C3 (Đồng hồ) + A (Tai nghe)",
+            ]
+        case .turboSingle:
+            return [
+                "C1 100W (Laptop) + C2 (ĐT/Khác)",
+                "C1/C2 100W (Laptop) + C3/A (ĐT/Khác)",
+                "C1 70W (Laptop) + C2 (Tablet/ĐT) + C3/A",
+            ]
+        case .balanced:
+            return [
+                "C1 60W (Laptop) + C2 60W (Laptop)",
+                "C1 45W + C2 45W + C3 (ĐT/Khác)",
+                "C1 45W + C2 45W + C3 (Đồng hồ) + A (Tai nghe)",
+            ]
         }
     }
 
@@ -149,8 +178,8 @@ public enum SceneMode: UInt8, CaseIterable, Identifiable, Sendable {
         switch self {
         case .aiSmart: return "sparkles"
         case .digitalEco: return "square.grid.2x2.fill"
-        case .turboSingle: return "bolt.fill"
-        case .balanced: return "scale.3d"
+        case .turboSingle: return "laptopcomputer"
+        case .balanced: return "rectangle.split.2x1.fill"
         }
     }
 }
@@ -183,8 +212,8 @@ public enum ScreenLanguage: UInt8, CaseIterable, Identifiable, Sendable {
 
     public var title: String {
         switch self {
-        case .english: return "English"
-        case .chinese: return "中文 (Trung)"
+        case .english: return "Tiếng Anh"
+        case .chinese: return "Tiếng Trung (中文)"
         }
     }
 }
@@ -656,5 +685,31 @@ public enum CuktechCodec {
 
     public static func enterAppWrite() -> PropertyWriteReq {
         PropertyWriteReq(siid: CuktechConstants.siidCharger, piid: CuktechConstants.piidEnter, value: .uint8(2))
+    }
+
+    public static func formatTimerBadge(_ minutes: Int) -> String {
+        guard minutes > 0 else { return "Tắt" }
+        let h = minutes / 60
+        let m = minutes % 60
+        if h == 0 {
+            return "\(m)p"
+        }
+        if m == 0 {
+            return "\(h)g"
+        }
+        return String(format: "%dg%02d", h, m)
+    }
+
+    public static func formatTimerVerbose(_ minutes: Int) -> String {
+        guard minutes > 0 else { return "Tắt hẹn giờ" }
+        let h = minutes / 60
+        let m = minutes % 60
+        if h == 0 {
+            return "\(m) phút"
+        }
+        if m == 0 {
+            return "\(h) giờ"
+        }
+        return "\(h) giờ \(m) phút"
     }
 }
