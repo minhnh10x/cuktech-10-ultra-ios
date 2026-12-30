@@ -71,50 +71,84 @@ struct XiaomiQRLoginSheet: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(spacing: 16) {
-                    // Region + Filter
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("MÁY CHỦ MI HOME")
-                            .font(.caption.weight(.bold))
-                            .foregroundColor(.secondary)
-                        Picker("Vùng máy chủ", selection: $selectedRegion) {
-                            ForEach(XiaomiRegion.allCases) { region in
-                                Text(region.displayName).tag(region)
+            ZStack {
+                LiquidAmbientCanvas(intensity: 0.40)
+
+                ScrollView(showsIndicators: false) {
+                    VStack(spacing: 16) {
+                        // Region + Filter Glass Panel
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text("MÁY CHỦ MI HOME")
+                                .font(.caption2.weight(.bold))
+                                .tracking(1.0)
+                                .foregroundColor(.white.opacity(0.62))
+
+                            Picker("Vùng máy chủ", selection: $selectedRegion) {
+                                ForEach(XiaomiRegion.allCases) { region in
+                                    Text(region.displayName).tag(region)
+                                }
+                            }
+                            .pickerStyle(.menu)
+                            .tint(.cyan)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(10)
+                            .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color.white.opacity(0.15), lineWidth: 0.8))
+
+                            Toggle("Chỉ lọc thiết bị Cuktech (njcuk.fitting.ad1204)", isOn: $onlyCuktech)
+                                .font(.caption)
+                                .foregroundColor(.white)
+                                .tint(.cyan)
+                        }
+                        .padding(14)
+                        .liquidGlass(cornerRadius: 22, tint: .cyan, tintOpacity: 0.07)
+
+                        // Liquid Glass Segmented Switcher
+                        HStack(spacing: 6) {
+                            ForEach(LoginMethod.allCases, id: \.self) { method in
+                                let active = loginMethod == method
+                                Button {
+                                    withAnimation(.spring(response: 0.28, dampingFraction: 0.78)) {
+                                        loginMethod = method
+                                    }
+                                } label: {
+                                    Text(method.title)
+                                        .font(.caption.weight(.semibold))
+                                        .foregroundColor(active ? .white : .white.opacity(0.62))
+                                        .frame(maxWidth: .infinity)
+                                        .padding(.vertical, 9)
+                                        .background(
+                                            active ? Color.cyan.opacity(0.36) : Color.clear,
+                                            in: Capsule()
+                                        )
+                                        .overlay(
+                                            Capsule().strokeBorder(
+                                                active ? Color.white.opacity(0.45) : Color.clear,
+                                                lineWidth: 0.8
+                                            )
+                                        )
+                                }
+                                .buttonStyle(.plain)
                             }
                         }
-                        .pickerStyle(.menu)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(10)
-                        .background(Color(white: 0.13), in: RoundedRectangle(cornerRadius: 12))
+                        .padding(5)
+                        .liquidGlassCapsule(tint: .cyan, tintOpacity: 0.08)
+                        .onChange(of: loginMethod) { _ in
+                            activeTask?.cancel()
+                            safariItem = nil
+                            phase = .idle
+                            statusMessage = ""
+                        }
 
-                        Toggle("Chỉ lọc thiết bị Cuktech (njcuk.fitting.ad1204)", isOn: $onlyCuktech)
-                            .font(.caption)
-                    }
-
-                    // Login Method Switcher
-                    Picker("Phương thức đăng nhập", selection: $loginMethod) {
-                        ForEach(LoginMethod.allCases, id: \.self) { method in
-                            Text(method.title).tag(method)
+                        if loginMethod == .qrInApp {
+                            qrContent
+                        } else {
+                            passwordContent
                         }
                     }
-                    .pickerStyle(.segmented)
-                    .onChange(of: loginMethod) { _ in
-                        activeTask?.cancel()
-                        safariItem = nil
-                        phase = .idle
-                        statusMessage = ""
-                    }
-
-                    if loginMethod == .qrInApp {
-                        qrContent
-                    } else {
-                        passwordContent
-                    }
+                    .padding(16)
                 }
-                .padding(16)
             }
-            .background(Color.black.ignoresSafeArea())
             .navigationTitle("Đăng nhập Xiaomi Cloud")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -123,6 +157,7 @@ struct XiaomiQRLoginSheet: View {
                         activeTask?.cancel()
                         dismiss()
                     }
+                    .foregroundColor(.cyan)
                 }
             }
             .onDisappear {
@@ -147,9 +182,10 @@ struct XiaomiQRLoginSheet: View {
                     .foregroundColor(.cyan)
                 Text("Đăng nhập QR ngay trong ứng dụng")
                     .font(.headline)
+                    .foregroundColor(.white)
                 Text("Bấm 'Tạo mã QR' rồi bấm 'Mở xác nhận ngay trong app' (giữ kết nối sống liên tục để không bị báo QR hết hạn), hoặc dùng máy khác mở Mi Home quét mã.")
                     .font(.caption)
-                    .foregroundColor(.secondary)
+                    .foregroundColor(.white.opacity(0.68))
                     .multilineTextAlignment(.center)
 
                 Button {
@@ -158,13 +194,11 @@ struct XiaomiQRLoginSheet: View {
                     Label("Tạo mã QR đăng nhập", systemImage: "qrcode.viewfinder")
                         .font(.subheadline.weight(.semibold))
                         .frame(maxWidth: .infinity)
-                        .padding(.vertical, 10)
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(.cyan)
+                .buttonStyle(LiquidGlassButtonStyle(tint: .cyan, prominent: true))
             }
             .padding(18)
-            .background(Color(white: 0.11), in: RoundedRectangle(cornerRadius: 18))
+            .liquidGlass(cornerRadius: 24, tint: .cyan, tintOpacity: 0.08)
 
         case .loadingQR:
             loadingCard("Đang tạo phiên đăng nhập QR mới với account.xiaomi.com...")
@@ -178,18 +212,21 @@ struct XiaomiQRLoginSheet: View {
                         .scaledToFit()
                         .frame(width: 210, height: 210)
                         .padding(12)
-                        .background(Color.white, in: RoundedRectangle(cornerRadius: 16))
+                        .background(Color.white, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                        .shadow(color: .cyan.opacity(0.28), radius: 14)
                 }
 
                 HStack(spacing: 8) {
                     ProgressView()
+                        .tint(.cyan)
                     Text("Kết nối xác thực đang hoạt động...")
                         .font(.subheadline.weight(.medium))
+                        .foregroundColor(.white)
                 }
 
-                Text("Nhấn nút xanh bên dưới để mở trang xác nhận Xiaomi NGAY BÊN TRONG APP (không thoát ra Safari ngoài nên mã QR sẽ không bị hết hạn). Sau khi bấm '确认登录', cửa sổ sẽ tự động đóng.")
+                Text("Nhấn nút xanh bên dưới để mở trang xác nhận Xiaomi NGAY BÊN TRONG APP (giữ kết nối sống liên tục). Sau khi bấm '确认登录', cửa sổ sẽ tự động đóng.")
                     .font(.caption)
-                    .foregroundColor(.secondary)
+                    .foregroundColor(.white.opacity(0.68))
                     .multilineTextAlignment(.center)
 
                 if let session = qrSession, let url = URL(string: session.loginURL) {
@@ -199,10 +236,8 @@ struct XiaomiQRLoginSheet: View {
                         Label("Mở xác nhận ngay trong app", systemImage: "safari.fill")
                             .font(.subheadline.weight(.semibold))
                             .frame(maxWidth: .infinity)
-                            .padding(.vertical, 10)
                     }
-                    .buttonStyle(.borderedProminent)
-                    .tint(.cyan)
+                    .buttonStyle(LiquidGlassButtonStyle(tint: .cyan, prominent: true))
 
                     HStack(spacing: 10) {
                         Button {
@@ -211,10 +246,8 @@ struct XiaomiQRLoginSheet: View {
                             Label("Làm mới QR", systemImage: "arrow.clockwise")
                                 .font(.caption.weight(.semibold))
                                 .frame(maxWidth: .infinity)
-                                .padding(.vertical, 8)
                         }
-                        .buttonStyle(.bordered)
-                        .tint(.orange)
+                        .buttonStyle(LiquidGlassButtonStyle(tint: .orange, prominent: false))
 
                         Button {
                             UIPasteboard.general.string = session.loginURL
@@ -223,9 +256,8 @@ struct XiaomiQRLoginSheet: View {
                             Label("Chép link", systemImage: "doc.on.doc")
                                 .font(.caption.weight(.semibold))
                                 .frame(maxWidth: .infinity)
-                                .padding(.vertical, 8)
                         }
-                        .buttonStyle(.bordered)
+                        .buttonStyle(LiquidGlassButtonStyle(tint: .white, prominent: false))
                     }
                 }
 
@@ -235,8 +267,8 @@ struct XiaomiQRLoginSheet: View {
                         .foregroundColor(.green)
                 }
             }
-            .padding(16)
-            .background(Color(white: 0.11), in: RoundedRectangle(cornerRadius: 18))
+            .padding(18)
+            .liquidGlass(cornerRadius: 24, tint: .cyan, tintOpacity: 0.09, highlighted: true)
 
         case .fetchingDevices, .loggingInPassword:
             loadingCard("Đăng nhập thành công! Đang lấy danh sách củ sạc từ máy chủ \(selectedRegion.rawValue.uppercased())...")
@@ -260,30 +292,33 @@ struct XiaomiQRLoginSheet: View {
             VStack(alignment: .leading, spacing: 14) {
                 Text("Đăng nhập trực tiếp Tài khoản Xiaomi")
                     .font(.headline)
+                    .foregroundColor(.white)
                 Text("Mật khẩu chỉ gửi trực tiếp tới máy chủ account.xiaomi.com (dạng mã băm MD5) để lấy BLE Token một lần duy nhất và không bao giờ lưu lại trên máy.")
                     .font(.caption)
-                    .foregroundColor(.secondary)
+                    .foregroundColor(.white.opacity(0.68))
 
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Email / Số điện thoại (+84...) / Mi ID")
                         .font(.caption2)
-                        .foregroundColor(.secondary)
+                        .foregroundColor(.white.opacity(0.62))
                     TextField("Nhập tài khoản Xiaomi...", text: $usernameInput)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                         .padding(12)
-                        .background(Color(white: 0.16), in: RoundedRectangle(cornerRadius: 12))
+                        .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color.white.opacity(0.16), lineWidth: 0.8))
                 }
 
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Mật khẩu")
                         .font(.caption2)
-                        .foregroundColor(.secondary)
+                        .foregroundColor(.white.opacity(0.62))
                     SecureField("Nhập mật khẩu...", text: $passwordInput)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                         .padding(12)
-                        .background(Color(white: 0.16), in: RoundedRectangle(cornerRadius: 12))
+                        .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color.white.opacity(0.16), lineWidth: 0.8))
                 }
 
                 Button {
@@ -292,14 +327,12 @@ struct XiaomiQRLoginSheet: View {
                     Label("Đăng nhập & Lấy BLE Token", systemImage: "key.fill")
                         .font(.subheadline.weight(.semibold))
                         .frame(maxWidth: .infinity)
-                        .padding(.vertical, 10)
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(.cyan)
+                .buttonStyle(LiquidGlassButtonStyle(tint: .cyan, prominent: true))
                 .disabled(usernameInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || passwordInput.isEmpty)
             }
-            .padding(16)
-            .background(Color(white: 0.11), in: RoundedRectangle(cornerRadius: 18))
+            .padding(18)
+            .liquidGlass(cornerRadius: 24, tint: .blue, tintOpacity: 0.09)
 
         case .loggingInPassword:
             loadingCard("Đang xác thực tài khoản với account.xiaomi.com...")
@@ -323,6 +356,7 @@ struct XiaomiQRLoginSheet: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Chọn củ sạc để nhập BLE Token:")
                 .font(.subheadline.weight(.semibold))
+                .foregroundColor(.white)
 
             if devices.isEmpty {
                 VStack(spacing: 10) {
@@ -331,18 +365,19 @@ struct XiaomiQRLoginSheet: View {
                         .foregroundColor(.orange)
                     Text("Không tìm thấy Cuktech 10 Ultra trên vùng \(selectedRegion.rawValue.uppercased()).")
                         .font(.subheadline.weight(.medium))
+                        .foregroundColor(.white)
                     Text("Kiểm tra lại bạn đã chọn đúng vùng Trung Quốc (CN) và đã thêm củ sạc trong app Mi Home chưa, hoặc tắt bộ lọc 'Chỉ lọc thiết bị Cuktech'.")
                         .font(.caption)
-                        .foregroundColor(.secondary)
+                        .foregroundColor(.white.opacity(0.68))
                         .multilineTextAlignment(.center)
                     Button("Thử lại") {
                         phase = .idle
                     }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(LiquidGlassButtonStyle(tint: .cyan, prominent: false))
                 }
                 .frame(maxWidth: .infinity)
-                .padding(16)
-                .background(Color(white: 0.11), in: RoundedRectangle(cornerRadius: 16))
+                .padding(18)
+                .liquidGlass(cornerRadius: 22, tint: .orange, tintOpacity: 0.10)
             } else {
                 ForEach(devices) { dev in
                     Button {
@@ -352,13 +387,15 @@ struct XiaomiQRLoginSheet: View {
                             Image(systemName: dev.isCuktech10Ultra ? "bolt.batteryblock.fill" : "cpu")
                                 .font(.title2)
                                 .foregroundColor(.cyan)
+                                .frame(width: 40, height: 40)
+                                .background(Color.cyan.opacity(0.18), in: Circle())
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(dev.name)
                                     .font(.subheadline.weight(.semibold))
                                     .foregroundColor(.white)
                                 Text("\(dev.model) • MAC: \(dev.mac)")
                                     .font(.caption2.monospaced())
-                                    .foregroundColor(.secondary)
+                                    .foregroundColor(.white.opacity(0.62))
                                 Text("Token: \(dev.bestBLEToken.prefix(8))•••••••• (\(dev.bestBLEToken.count) hex)")
                                     .font(.caption2.monospaced())
                                     .foregroundColor(.green)
@@ -366,13 +403,14 @@ struct XiaomiQRLoginSheet: View {
                             Spacer()
                             Text("Chọn")
                                 .font(.caption.weight(.bold))
-                                .padding(.horizontal, 10)
-                                .padding(.vertical, 5)
-                                .background(Color.cyan, in: Capsule())
-                                .foregroundColor(.black)
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 6)
+                                .background(Color.cyan.opacity(0.35), in: Capsule())
+                                .overlay(Capsule().strokeBorder(Color.white.opacity(0.45), lineWidth: 0.8))
+                                .foregroundColor(.white)
                         }
-                        .padding(12)
-                        .background(Color(white: 0.12), in: RoundedRectangle(cornerRadius: 14))
+                        .padding(14)
+                        .liquidGlass(cornerRadius: 20, tint: .cyan, tintOpacity: 0.10, highlighted: dev.isCuktech10Ultra)
                     }
                     .buttonStyle(.plain)
                 }
@@ -383,15 +421,16 @@ struct XiaomiQRLoginSheet: View {
     private func loadingCard(_ text: String) -> some View {
         VStack(spacing: 12) {
             ProgressView()
+                .tint(.cyan)
                 .scaleEffect(1.2)
             Text(text)
                 .font(.caption)
-                .foregroundColor(.secondary)
+                .foregroundColor(.white.opacity(0.75))
                 .multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity)
         .padding(30)
-        .background(Color(white: 0.11), in: RoundedRectangle(cornerRadius: 16))
+        .liquidGlass(cornerRadius: 22, tint: .cyan, tintOpacity: 0.08)
     }
 
     private func errorCard(_ msg: String, onRetry: @escaping () -> Void) -> some View {
@@ -404,12 +443,11 @@ struct XiaomiQRLoginSheet: View {
                 .foregroundColor(.white)
                 .multilineTextAlignment(.center)
             Button("Thử lại", action: onRetry)
-                .buttonStyle(.borderedProminent)
-                .tint(.cyan)
+                .buttonStyle(LiquidGlassButtonStyle(tint: .cyan, prominent: true))
         }
         .frame(maxWidth: .infinity)
         .padding(20)
-        .background(Color(white: 0.11), in: RoundedRectangle(cornerRadius: 16))
+        .liquidGlass(cornerRadius: 22, tint: .red, tintOpacity: 0.14)
     }
 
     // MARK: - Actions
@@ -441,7 +479,6 @@ struct XiaomiQRLoginSheet: View {
                 )
 
                 await MainActor.run {
-                    // Auto-dismiss in-app Safari confirmation sheet as soon as login succeeds
                     self.safariItem = nil
                     self.phase = .fetchingDevices
                 }

@@ -11,210 +11,262 @@ struct DeviceSetupView: View {
 
     var body: some View {
         NavigationStack {
-            List {
-                // 1. Xiaomi Cloud CN One-Time Token Fetcher
-                Section {
-                    Button {
-                        showQRLoginSheet = true
-                    } label: {
-                        HStack(spacing: 12) {
-                            Image(systemName: "qrcode.viewfinder")
-                                .font(.title2)
-                                .foregroundColor(.cyan)
-                                .frame(width: 34)
-                            VStack(alignment: .leading, spacing: 3) {
-                                Text("Lấy BLE Token qua Xiaomi Cloud (CN)")
-                                    .font(.subheadline.weight(.semibold))
-                                    .foregroundColor(.white)
-                                Text("Quét QR bằng app Mi Home nội địa 1 lần duy nhất để tự động điền MAC & Token")
-                                    .font(.caption2)
-                                    .foregroundColor(.secondary)
-                            }
-                            Spacer()
-                            Image(systemName: "chevron.right")
-                                .font(.caption)
-                                .foregroundColor(.secondary)
-                        }
-                        .padding(.vertical, 4)
-                    }
-                } header: {
-                    Text("Bước 1 • Lấy khóa xác thực (1 lần duy nhất)")
-                } footer: {
-                    Text("Ứng dụng không lưu mật khẩu hay cookie Xiaomi. Sau khi lấy được 12-byte BLE Token (24 ký tự hex), kết nối chạy 100% offline qua Bluetooth.")
-                }
+            ZStack {
+                LiquidAmbientCanvas(intensity: 0.42)
 
-                // 2. Manual Credentials / Keychain
-                Section("Bước 2 • Thông tin củ sạc (Lưu trong Keychain)") {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("Địa chỉ MAC Bluetooth (không bắt buộc nếu chọn từ danh sách quét)")
-                            .font(.caption2)
-                            .foregroundColor(.secondary)
-                        TextField("AA:BB:CC:DD:EE:FF", text: $macInput)
-                            .font(.system(.subheadline, design: .monospaced))
-                            .textInputAutocapitalization(.characters)
-                            .autocorrectionDisabled()
-                    }
-
-                    VStack(alignment: .leading, spacing: 4) {
-                        HStack {
-                            Text("StandardAuth BLE Token (24 ký tự hex)")
-                                .font(.caption2)
-                                .foregroundColor(.secondary)
-                            Spacer()
-                            Button(showTokenText ? "Ẩn" : "Hiện") {
-                                showTokenText.toggle()
-                            }
-                            .font(.caption2)
-                        }
-                        if showTokenText {
-                            TextField("0123456789abcdef01234567", text: $tokenInput)
-                                .font(.system(.subheadline, design: .monospaced))
-                                .textInputAutocapitalization(.never)
-                                .autocorrectionDisabled()
-                        } else {
-                            SecureField("Nhập 24 ký tự hex Token...", text: $tokenInput)
-                                .font(.system(.subheadline, design: .monospaced))
-                                .textInputAutocapitalization(.never)
-                                .autocorrectionDisabled()
-                        }
-                    }
-
-                    if !viewModel.profile.peripheralUUID.isEmpty {
-                        LabeledContent("CoreBluetooth UUID") {
-                            Text(viewModel.profile.peripheralUUID.prefix(18) + "...")
-                                .font(.caption2.monospaced())
-                                .foregroundColor(.secondary)
-                        }
-                    }
-
-                    HStack(spacing: 12) {
+                ScrollView(showsIndicators: false) {
+                VStack(spacing: 16) {
+                    // Step 1: Xiaomi Cloud CN Token Fetcher
+                    LiquidSectionHeader(title: "Bước 1 • Lấy khóa xác thực (1 lần duy nhất)", icon: "icloud.and.arrow.down.fill")
+                    VStack(alignment: .leading, spacing: 12) {
                         Button {
-                            viewModel.saveCredentials(mac: macInput, token: tokenInput)
+                            showQRLoginSheet = true
                         } label: {
-                            Label("Lưu cấu hình", systemImage: "checkmark.shield.fill")
-                                .frame(maxWidth: .infinity)
-                        }
-                        .buttonStyle(.borderedProminent)
-                        .tint(.cyan)
-
-                        Button {
-                            viewModel.saveCredentials(mac: macInput, token: tokenInput)
-                            viewModel.connectRealDevice()
-                        } label: {
-                            Label("Kết nối ngay", systemImage: "bolt.horizontal.fill")
-                                .frame(maxWidth: .infinity)
-                        }
-                        .buttonStyle(.bordered)
-                        .tint(.green)
-                        .disabled(tokenInput.trimmingCharacters(in: .whitespacesAndNewlines).count < 24)
-                    }
-                    .padding(.vertical, 4)
-                }
-
-                // 3. BLE Scanner (0xFE95 + PDID 0x660E)
-                Section {
-                    Button {
-                        if viewModel.isScanning {
-                            viewModel.stopScan()
-                        } else {
-                            viewModel.startScan()
-                        }
-                    } label: {
-                        HStack {
-                            Image(systemName: viewModel.isScanning ? "stop.circle.fill" : "antenna.radiowaves.left.and.right")
-                                .foregroundColor(viewModel.isScanning ? .red : .cyan)
-                            Text(viewModel.isScanning ? "Dừng quét Bluetooth" : "Quét củ sạc 0xFE95 xung quanh")
-                                .fontWeight(.semibold)
-                            Spacer()
-                            if viewModel.isScanning {
-                                ProgressView()
-                            }
-                        }
-                    }
-
-                    if let scanErr = viewModel.scanError {
-                        Text(scanErr)
-                            .font(.caption)
-                            .foregroundColor(.red)
-                    }
-
-                    ForEach(viewModel.discoveredChargers) { item in
-                        Button {
-                            viewModel.selectDiscoveredCharger(item)
-                            macInput = viewModel.profile.mac
-                        } label: {
-                            HStack(spacing: 10) {
-                                Image(systemName: item.likelyCuktech10Ultra ? "bolt.batteryblock.fill" : "wave.3.right")
-                                    .foregroundColor(item.likelyCuktech10Ultra ? .cyan : .secondary)
-                                    .font(.title3)
+                            HStack(spacing: 14) {
+                                Image(systemName: "qrcode.viewfinder")
+                                    .font(.title2)
+                                    .foregroundColor(.cyan)
+                                    .frame(width: 44, height: 44)
+                                    .background(Color.cyan.opacity(0.18), in: Circle())
+                                    .overlay(Circle().strokeBorder(Color.cyan.opacity(0.45), lineWidth: 0.9))
 
                                 VStack(alignment: .leading, spacing: 3) {
-                                    HStack(spacing: 6) {
-                                        Text(item.name)
-                                            .font(.subheadline.weight(.semibold))
-                                            .foregroundColor(.white)
-                                        if item.likelyCuktech10Ultra {
-                                            Text("AD1204U")
-                                                .font(.caption2.weight(.bold))
-                                                .padding(.horizontal, 6)
-                                                .padding(.vertical, 2)
-                                                .background(Color.cyan.opacity(0.2), in: Capsule())
-                                                .foregroundColor(.cyan)
-                                        }
-                                        if item.isOSConnected {
-                                            Text("OS đã nối")
-                                                .font(.caption2)
-                                                .padding(.horizontal, 6)
-                                                .padding(.vertical, 2)
-                                                .background(Color.green.opacity(0.2), in: Capsule())
-                                                .foregroundColor(.green)
-                                        }
-                                    }
-                                    HStack(spacing: 8) {
-                                        if let mac = item.mac {
-                                            Text("MAC: \(mac)")
-                                        }
-                                        if let pdid = item.pdid {
-                                            Text(String(format: "PDID: 0x%04X", pdid))
-                                        }
-                                        if !item.isOSConnected {
-                                            Text("\(item.rssi) dBm")
-                                        }
-                                    }
-                                    .font(.caption2.monospaced())
-                                    .foregroundColor(.secondary)
+                                    Text("Lấy BLE Token qua Xiaomi Cloud (CN)")
+                                        .font(.subheadline.weight(.semibold))
+                                        .foregroundColor(.white)
+                                    Text("Hỗ trợ xác nhận QR ngay trong app hoặc Tài khoản & Mật khẩu Mi Home nội địa")
+                                        .font(.caption2)
+                                        .foregroundColor(.white.opacity(0.66))
+                                        .multilineTextAlignment(.leading)
                                 }
-
                                 Spacer()
+                                Image(systemName: "chevron.right")
+                                    .font(.caption.weight(.bold))
+                                    .foregroundColor(.white.opacity(0.55))
+                            }
+                        }
+                        .buttonStyle(.plain)
 
-                                if viewModel.profile.peripheralUUID == item.id.uuidString {
-                                    Image(systemName: "checkmark.circle.fill")
-                                        .foregroundColor(.green)
+                        Text("Ứng dụng không lưu mật khẩu hay cookie Xiaomi. Sau khi có 12-byte BLE Token (24 ký tự hex), mọi thao tác đều chạy 100% offline qua Bluetooth.")
+                            .font(.caption2)
+                            .foregroundColor(.white.opacity(0.55))
+                    }
+                    .padding(16)
+                    .liquidGlass(cornerRadius: 24, tint: .cyan, tintOpacity: 0.10, highlighted: !viewModel.hasConfiguredToken)
+
+                    // Step 2: Saved Credentials
+                    LiquidSectionHeader(title: "Bước 2 • Thông tin củ sạc (Keychain)", icon: "key.fill")
+                    VStack(alignment: .leading, spacing: 14) {
+                        VStack(alignment: .leading, spacing: 5) {
+                            Text("Địa chỉ MAC Bluetooth (không bắt buộc nếu chọn từ danh sách quét)")
+                                .font(.caption2)
+                                .foregroundColor(.white.opacity(0.62))
+                            TextField("AA:BB:CC:DD:EE:FF", text: $macInput)
+                                .font(.system(.subheadline, design: .monospaced))
+                                .textInputAutocapitalization(.characters)
+                                .autocorrectionDisabled()
+                                .padding(12)
+                                .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color.white.opacity(0.16), lineWidth: 0.8))
+                        }
+
+                        VStack(alignment: .leading, spacing: 5) {
+                            HStack {
+                                Text("StandardAuth BLE Token (24 ký tự hex)")
+                                    .font(.caption2)
+                                    .foregroundColor(.white.opacity(0.62))
+                                Spacer()
+                                Button(showTokenText ? "Ẩn" : "Hiện") {
+                                    showTokenText.toggle()
+                                }
+                                .font(.caption2.weight(.semibold))
+                                .foregroundColor(.cyan)
+                            }
+                            Group {
+                                if showTokenText {
+                                    TextField("0123456789abcdef01234567", text: $tokenInput)
+                                } else {
+                                    SecureField("Nhập 24 ký tự hex Token...", text: $tokenInput)
+                                }
+                            }
+                            .font(.system(.subheadline, design: .monospaced))
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                            .padding(12)
+                            .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color.white.opacity(0.16), lineWidth: 0.8))
+                        }
+
+                        if !viewModel.profile.peripheralUUID.isEmpty {
+                            HStack {
+                                Text("CoreBluetooth UUID")
+                                    .font(.caption)
+                                    .foregroundColor(.white.opacity(0.60))
+                                Spacer()
+                                Text(viewModel.profile.peripheralUUID.prefix(18) + "...")
+                                    .font(.caption2.monospaced())
+                                    .foregroundColor(.white.opacity(0.78))
+                            }
+                        }
+
+                        HStack(spacing: 10) {
+                            Button {
+                                viewModel.saveCredentials(mac: macInput, token: tokenInput)
+                            } label: {
+                                Label("Lưu cấu hình", systemImage: "checkmark.shield.fill")
+                                    .font(.caption.weight(.semibold))
+                                    .frame(maxWidth: .infinity)
+                            }
+                            .buttonStyle(LiquidGlassButtonStyle(tint: .cyan, prominent: false))
+
+                            Button {
+                                viewModel.saveCredentials(mac: macInput, token: tokenInput)
+                                viewModel.connectRealDevice()
+                            } label: {
+                                Label("Kết nối ngay", systemImage: "bolt.horizontal.fill")
+                                    .font(.caption.weight(.semibold))
+                                    .frame(maxWidth: .infinity)
+                            }
+                            .buttonStyle(LiquidGlassButtonStyle(tint: .green, prominent: true))
+                            .disabled(tokenInput.trimmingCharacters(in: .whitespacesAndNewlines).count < 24)
+                        }
+                    }
+                    .padding(16)
+                    .liquidGlass(cornerRadius: 24, tint: .blue, tintOpacity: 0.08)
+
+                    // Step 3: BLE Scanner
+                    LiquidSectionHeader(title: "Bước 3 • Quét thiết bị BLE 0xFE95", icon: "antenna.radiowaves.left.and.right")
+                    VStack(alignment: .leading, spacing: 12) {
+                        Button {
+                            if viewModel.isScanning {
+                                viewModel.stopScan()
+                            } else {
+                                viewModel.startScan()
+                            }
+                        } label: {
+                            HStack(spacing: 8) {
+                                if viewModel.isScanning {
+                                    ProgressView()
+                                        .tint(.white)
+                                        .scaleEffect(0.85)
+                                } else {
+                                    Image(systemName: "antenna.radiowaves.left.and.right")
+                                }
+                                Text(viewModel.isScanning ? "Dừng quét Bluetooth" : "Quét củ sạc 0xFE95 xung quanh")
+                                    .font(.subheadline.weight(.semibold))
+                            }
+                            .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(LiquidGlassButtonStyle(tint: viewModel.isScanning ? .red : .cyan, prominent: true))
+
+                        if let scanErr = viewModel.scanError {
+                            Text(scanErr)
+                                .font(.caption)
+                                .foregroundColor(.red)
+                        }
+
+                        if !viewModel.discoveredChargers.isEmpty {
+                            VStack(spacing: 10) {
+                                ForEach(viewModel.discoveredChargers) { item in
+                                    let isSelected = viewModel.profile.peripheralUUID == item.id.uuidString
+                                    Button {
+                                        viewModel.selectDiscoveredCharger(item)
+                                        macInput = viewModel.profile.mac
+                                    } label: {
+                                        HStack(spacing: 12) {
+                                            Image(systemName: item.likelyCuktech10Ultra ? "bolt.batteryblock.fill" : "wave.3.right")
+                                                .foregroundColor(item.likelyCuktech10Ultra ? .cyan : .white.opacity(0.60))
+                                                .font(.title3)
+                                                .frame(width: 34, height: 34)
+                                                .background(
+                                                    (item.likelyCuktech10Ultra ? Color.cyan : Color.white).opacity(0.14),
+                                                    in: Circle()
+                                                )
+
+                                            VStack(alignment: .leading, spacing: 3) {
+                                                HStack(spacing: 6) {
+                                                    Text(item.name)
+                                                        .font(.subheadline.weight(.semibold))
+                                                        .foregroundColor(.white)
+                                                    if item.likelyCuktech10Ultra {
+                                                        Text("AD1204U")
+                                                            .font(.system(size: 10, weight: .bold))
+                                                            .padding(.horizontal, 6)
+                                                            .padding(.vertical, 2)
+                                                            .background(Color.cyan.opacity(0.24), in: Capsule())
+                                                            .foregroundColor(.cyan)
+                                                    }
+                                                    if item.isOSConnected {
+                                                        Text("OS đã nối")
+                                                            .font(.system(size: 10, weight: .semibold))
+                                                            .padding(.horizontal, 6)
+                                                            .padding(.vertical, 2)
+                                                            .background(Color.green.opacity(0.24), in: Capsule())
+                                                            .foregroundColor(.green)
+                                                    }
+                                                }
+                                                HStack(spacing: 8) {
+                                                    if let mac = item.mac {
+                                                        Text("MAC: \(mac)")
+                                                    }
+                                                    if let pdid = item.pdid {
+                                                        Text(String(format: "PDID: 0x%04X", pdid))
+                                                    }
+                                                    if !item.isOSConnected {
+                                                        Text("\(item.rssi) dBm")
+                                                    }
+                                                }
+                                                .font(.caption2.monospaced())
+                                                .foregroundColor(.white.opacity(0.60))
+                                            }
+
+                                            Spacer()
+
+                                            if isSelected {
+                                                Image(systemName: "checkmark.circle.fill")
+                                                    .foregroundColor(.green)
+                                                    .font(.title3)
+                                            }
+                                        }
+                                        .padding(12)
+                                        .background(
+                                            isSelected ? Color.green.opacity(0.14) : Color.white.opacity(0.06),
+                                            in: RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                        )
+                                        .overlay(
+                                            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                                .strokeBorder(
+                                                    isSelected ? Color.green.opacity(0.45) : Color.white.opacity(0.12),
+                                                    lineWidth: 0.9
+                                                )
+                                        )
+                                    }
+                                    .buttonStyle(.plain)
                                 }
                             }
                         }
-                    }
-                } header: {
-                    Text("Bước 3 • Quét thiết bị BLE")
-                } footer: {
-                    Text("Lưu ý: Cuktech 10 Ultra chỉ cho phép 1 kết nối BLE tại một thời điểm. Nếu không quét thấy, hãy đóng hoàn toàn app Mi Home hoặc rút củ sạc 3 giây rồi cắm lại.")
-                }
 
-                // 4. Demo & Danger Zone
-                Section("Tiện ích & Kiểm thử") {
+                        Text("Lưu ý: Cuktech 10 Ultra chỉ cho phép 1 kết nối BLE tại một thời điểm. Nếu không quét thấy, hãy đóng hoàn toàn app Mi Home hoặc rút củ sạc 3 giây rồi cắm lại.")
+                            .font(.caption2)
+                            .foregroundColor(.white.opacity(0.55))
+                    }
+                    .padding(16)
+                    .liquidGlass(cornerRadius: 24, tint: .cyan, tintOpacity: 0.07)
+
+                    // Clear Saved Data
                     Button {
-                        viewModel.connectDemoMock()
-                    } label: {
-                        Label("Chạy chế độ Mô phỏng AD1204U (Không cần củ sạc)", systemImage: "cpu")
-                            .foregroundColor(.orange)
-                    }
-
-                    Button(role: .destructive) {
                         showClearConfirm = true
                     } label: {
                         Label("Xóa Token & MAC đã lưu", systemImage: "trash")
+                            .font(.subheadline.weight(.semibold))
+                            .frame(maxWidth: .infinity)
                     }
+                    .buttonStyle(LiquidGlassButtonStyle(tint: .red, prominent: false))
                 }
+                .padding(.horizontal, 16)
+                .padding(.top, 8)
+                .padding(.bottom, 112)
+            }
             }
             .navigationTitle("Kết nối thiết bị")
             .onAppear {
@@ -241,5 +293,6 @@ struct DeviceSetupView: View {
                 }
             }
         }
+        .background(Color.clear)
     }
 }

@@ -156,31 +156,9 @@ public final class ChargerViewModel: ObservableObject {
                 let newClient = try CuktechUltraClient(
                     transport: transport,
                     tokenHex: bleTokenHex,
-                    requestTimeout: 10.0,
-                    mockMode: false
+                    requestTimeout: 10.0
                 )
                 await attachAndConnect(newClient)
-            } catch {
-                phase = .error(error.localizedDescription)
-            }
-        }
-    }
-
-    public func connectDemoMock() {
-        stopScan()
-        Task {
-            await disconnectInternal()
-            phase = .connecting("Đang khởi chạy củ sạc mô phỏng AD1204U...")
-            do {
-                let mockTransport = MockChargerTransport(tokenHex: MockChargerTransport.defaultDemoToken)
-                let newClient = try CuktechUltraClient(
-                    transport: mockTransport,
-                    tokenHex: MockChargerTransport.defaultDemoToken,
-                    requestTimeout: 8.0,
-                    mockMode: true
-                )
-                await attachAndConnect(newClient)
-                showToast("Đang chạy chế độ Mô phỏng (Full BLE Protocol)")
             } catch {
                 phase = .error(error.localizedDescription)
             }
@@ -212,7 +190,7 @@ public final class ChargerViewModel: ObservableObject {
 
         do {
             let initialState = try await newClient.connect(fetchInitialState: true)
-            if let resolvedID = await newClient.resolvedPeripheralID, !initialState.mockMode {
+            if let resolvedID = await newClient.resolvedPeripheralID {
                 profile.peripheralUUID = resolvedID.uuidString
                 ChargerStorage.shared.saveProfile(profile)
             }

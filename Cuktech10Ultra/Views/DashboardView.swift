@@ -12,7 +12,10 @@ struct DashboardView: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
+            ZStack {
+                LiquidAmbientCanvas(intensity: min(1.0, viewModel.state.totalPowerW / 120.0))
+
+                ScrollView(showsIndicators: false) {
                 VStack(spacing: 16) {
                     heroPowerCard
 
@@ -24,11 +27,12 @@ struct DashboardView: View {
                         errorBanner(msg)
                     }
 
-                    if !viewModel.phase.isConnected {
-                        quickStartCard
+                    if !viewModel.phase.isConnected && !viewModel.hasConfiguredToken {
+                        onboardingGlassCard
                     }
 
-                    // 4-port telemetry grid
+                    LiquidSectionHeader(title: "4 cổng sạc thời gian thực", icon: "bolt.batteryblock.fill")
+
                     LazyVGrid(columns: columns, spacing: 12) {
                         ForEach(ChargerPort.allCases) { port in
                             let telemetry = viewModel.state.ports[port] ?? PortTelemetry(port: port)
@@ -46,26 +50,29 @@ struct DashboardView: View {
                         }
                     }
 
-                    // Real-time power chart
                     PowerChartView(samples: viewModel.powerHistory)
                 }
                 .padding(.horizontal, 16)
                 .padding(.top, 8)
-                .padding(.bottom, 24)
+                .padding(.bottom, 112)
             }
-            .background(Color.black.ignoresSafeArea())
+            }
             .navigationTitle("CUKTECH 10 Ultra")
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) {
                     connectionBadge
                 }
                 ToolbarItem(placement: .navigationBarTrailing) {
-                    HStack(spacing: 12) {
-                        if viewModel.phase.isConnected {
+                    if viewModel.phase.isConnected {
+                        HStack(spacing: 10) {
                             Button {
                                 viewModel.refreshAll()
                             } label: {
                                 Image(systemName: "arrow.clockwise")
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundColor(.white)
+                                    .padding(8)
+                                    .liquidGlassCapsule(tint: .cyan, tintOpacity: 0.14)
                             }
                             .disabled(viewModel.isPerformingCommand)
 
@@ -81,7 +88,11 @@ struct DashboardView: View {
                                     Label("Ngắt kết nối BLE", systemImage: "bolt.slash.fill")
                                 }
                             } label: {
-                                Image(systemName: "ellipsis.circle")
+                                Image(systemName: "ellipsis")
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundColor(.white)
+                                    .padding(8)
+                                    .liquidGlassCapsule(tint: .cyan, tintOpacity: 0.14)
                             }
                         }
                     }
@@ -99,6 +110,7 @@ struct DashboardView: View {
                 .presentationDetents([.medium])
             }
         }
+        .background(Color.clear)
     }
 
     // MARK: - Subviews
@@ -108,18 +120,19 @@ struct DashboardView: View {
             Circle()
                 .fill(statusDotColor)
                 .frame(width: 8, height: 8)
+                .shadow(color: statusDotColor.opacity(0.85), radius: 5)
             Text(statusShortText)
                 .font(.caption.weight(.semibold))
-                .foregroundColor(.secondary)
+                .foregroundColor(.white.opacity(0.88))
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 5)
-        .background(Color(white: 0.14), in: Capsule())
+        .padding(.horizontal, 11)
+        .padding(.vertical, 6)
+        .liquidGlassCapsule(tint: statusDotColor, tintOpacity: 0.14)
     }
 
     private var statusDotColor: Color {
         switch viewModel.phase {
-        case .connected: return viewModel.state.mockMode ? .orange : .green
+        case .connected: return .green
         case .connecting: return .yellow
         case .disconnected: return .gray
         case .error: return .red
@@ -128,7 +141,7 @@ struct DashboardView: View {
 
     private var statusShortText: String {
         switch viewModel.phase {
-        case .connected: return viewModel.state.mockMode ? "Mô phỏng" : "BLE Trực tiếp"
+        case .connected: return "BLE Trực tiếp"
         case .connecting: return "Đang nối..."
         case .disconnected: return "Chưa kết nối"
         case .error: return "Lỗi BLE"
@@ -139,33 +152,46 @@ struct DashboardView: View {
         let total = viewModel.state.totalPowerW
         let progress = min(1.0, max(0.0, total / 120.0))
 
-        return VStack(spacing: 14) {
+        return VStack(spacing: 16) {
             HStack(alignment: .center) {
-                VStack(alignment: .leading, spacing: 6) {
+                VStack(alignment: .leading, spacing: 7) {
                     Text("TỔNG CÔNG SUẤT ĐẦU RA")
-                        .font(.caption.weight(.bold))
-                        .tracking(1.1)
-                        .foregroundColor(.secondary)
+                        .font(.caption2.weight(.bold))
+                        .tracking(1.3)
+                        .foregroundColor(.white.opacity(0.62))
 
-                    HStack(alignment: .firstTextBaseline, spacing: 4) {
+                    HStack(alignment: .firstTextBaseline, spacing: 5) {
                         Text(String(format: "%.1f", total))
-                            .font(.system(size: 48, weight: .heavy, design: .rounded))
+                            .font(.system(size: 52, weight: .heavy, design: .rounded))
                             .monospacedDigit()
-                            .foregroundColor(.white)
+                            .foregroundStyle(
+                                LinearGradient(
+                                    colors: [.white, Color.cyan.opacity(0.88)],
+                                    startPoint: .top,
+                                    endPoint: .bottom
+                                )
+                            )
                         Text("/ 120 W")
                             .font(.title3.weight(.semibold))
-                            .foregroundColor(.secondary)
+                            .foregroundColor(.white.opacity(0.55))
                     }
 
-                    HStack(spacing: 12) {
+                    HStack(spacing: 8) {
                         Label(viewModel.state.sceneMode.title, systemImage: viewModel.state.sceneMode.symbolName)
-                            .font(.caption.weight(.medium))
+                            .font(.caption2.weight(.semibold))
                             .foregroundColor(.cyan)
+                            .padding(.horizontal, 9)
+                            .padding(.vertical, 4)
+                            .background(Color.cyan.opacity(0.16), in: Capsule())
+                            .overlay(Capsule().strokeBorder(Color.cyan.opacity(0.38), lineWidth: 0.7))
 
                         if !viewModel.state.firmwareRevision.isEmpty {
                             Text("FW \(viewModel.state.firmwareRevision)")
                                 .font(.caption2.monospaced())
-                                .foregroundColor(.secondary)
+                                .foregroundColor(.white.opacity(0.68))
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 4)
+                                .background(Color.white.opacity(0.08), in: Capsule())
                         }
                     }
                 }
@@ -174,7 +200,9 @@ struct DashboardView: View {
 
                 ZStack {
                     Circle()
-                        .stroke(Color.white.opacity(0.08), lineWidth: 10)
+                        .fill(Color.white.opacity(0.04))
+                    Circle()
+                        .stroke(Color.white.opacity(0.10), lineWidth: 10)
                     Circle()
                         .trim(from: 0, to: progress)
                         .stroke(
@@ -185,6 +213,7 @@ struct DashboardView: View {
                             style: StrokeStyle(lineWidth: 10, lineCap: .round)
                         )
                         .rotationEffect(.degrees(-90))
+                        .shadow(color: Color.cyan.opacity(0.6), radius: 8)
                         .animation(.easeOut(duration: 0.35), value: progress)
 
                     VStack(spacing: 2) {
@@ -193,38 +222,36 @@ struct DashboardView: View {
                             .foregroundColor(.white)
                         Text(String(format: "%.2f Wh", viewModel.state.totalSessionEnergyWh))
                             .font(.caption2.monospacedDigit())
-                            .foregroundColor(.secondary)
+                            .foregroundColor(.white.opacity(0.62))
                     }
                 }
-                .frame(width: 84, height: 84)
+                .frame(width: 90, height: 90)
             }
 
-            // Connect / Disconnect action row
+            // Connect / Disconnect Liquid Glass action bar
             HStack(spacing: 10) {
                 if viewModel.phase.isConnected {
                     Button {
                         viewModel.disconnect()
                     } label: {
-                        Label("Ngắt kết nối", systemImage: "bolt.slash")
+                        Label("Ngắt kết nối BLE", systemImage: "bolt.slash.fill")
                             .font(.subheadline.weight(.semibold))
                             .frame(maxWidth: .infinity)
-                            .padding(.vertical, 10)
                     }
-                    .buttonStyle(.bordered)
-                    .tint(.red)
+                    .buttonStyle(LiquidGlassButtonStyle(tint: .red, prominent: false))
                 } else if viewModel.phase.isBusy {
-                    HStack(spacing: 8) {
+                    HStack(spacing: 10) {
                         ProgressView()
                             .tint(.cyan)
                         if case .connecting(let msg) = viewModel.phase {
                             Text(msg)
-                                .font(.caption)
-                                .foregroundColor(.secondary)
+                                .font(.caption.weight(.medium))
+                                .foregroundColor(.white.opacity(0.85))
                         }
                     }
                     .frame(maxWidth: .infinity)
-                    .padding(.vertical, 10)
-                    .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 12))
+                    .padding(.vertical, 11)
+                    .liquidGlassCapsule(tint: .cyan, tintOpacity: 0.14)
                 } else {
                     Button {
                         if viewModel.hasConfiguredToken {
@@ -239,28 +266,13 @@ struct DashboardView: View {
                         )
                         .font(.subheadline.weight(.semibold))
                         .frame(maxWidth: .infinity)
-                        .padding(.vertical, 10)
                     }
-                    .buttonStyle(.borderedProminent)
-                    .tint(.cyan)
+                    .buttonStyle(LiquidGlassButtonStyle(tint: .cyan, prominent: true))
                 }
             }
         }
-        .padding(16)
-        .background(
-            RoundedRectangle(cornerRadius: 22, style: .continuous)
-                .fill(
-                    LinearGradient(
-                        colors: [Color(red: 0.08, green: 0.14, blue: 0.20), Color(white: 0.09)],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                )
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 22, style: .continuous)
-                .stroke(Color.cyan.opacity(0.28), lineWidth: 1)
-        )
+        .padding(18)
+        .liquidGlass(cornerRadius: 28, tint: .cyan, tintOpacity: 0.10, highlighted: viewModel.phase.isConnected)
     }
 
     private var firmwareSafetyBanner: some View {
@@ -272,14 +284,13 @@ struct DashboardView: View {
                 Text("Khuyến nghị cập nhật Firmware (hiện tại: \(viewModel.state.firmwareRevision))")
                     .font(.caption.weight(.bold))
                     .foregroundColor(.orange)
-                Text("Bản firmware mới từ 2.1.2_0079 trở lên khắc phục lỗi treo chip giao thức gây xuất áp cao bất thường. Hãy ngắt BLE ở đây và cập nhật OTA trong app Mi Home (vùng Trung Quốc).")
+                Text("Bản firmware từ 2.1.2_0079 trở lên khắc phục lỗi treo chip giao thức gây xuất áp cao bất thường. Hãy ngắt BLE ở đây và cập nhật OTA trong app Mi Home (vùng Trung Quốc).")
                     .font(.caption2)
-                    .foregroundColor(.secondary)
+                    .foregroundColor(.white.opacity(0.75))
             }
         }
-        .padding(12)
-        .background(Color.orange.opacity(0.12), in: RoundedRectangle(cornerRadius: 14))
-        .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.orange.opacity(0.35), lineWidth: 1))
+        .padding(14)
+        .liquidGlass(cornerRadius: 20, tint: .orange, tintOpacity: 0.14, highlighted: true)
     }
 
     private func errorBanner(_ message: String) -> some View {
@@ -291,44 +302,30 @@ struct DashboardView: View {
                 .foregroundColor(.white)
             Spacer()
         }
-        .padding(12)
-        .background(Color.red.opacity(0.15), in: RoundedRectangle(cornerRadius: 14))
-        .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.red.opacity(0.4), lineWidth: 1))
+        .padding(14)
+        .liquidGlass(cornerRadius: 20, tint: .red, tintOpacity: 0.16, highlighted: true)
     }
 
-    private var quickStartCard: some View {
+    private var onboardingGlassCard: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Chưa kết nối củ sạc thật?")
+            Label("Kết nối lần đầu với củ sạc nội địa", systemImage: "sparkles")
                 .font(.subheadline.weight(.semibold))
                 .foregroundColor(.white)
-            Text("Bạn có thể đăng nhập QR Mi Home CN trong tab Thiết bị để lấy BLE Token một lần duy nhất (sau đó 100% offline), hoặc dùng thử ngay Chế độ Mô phỏng.")
+            Text("Vào tab Thiết bị để lấy 12-byte BLE Token từ tài khoản Mi Home (vùng Trung Quốc CN) một lần duy nhất. Sau khi lưu, ứng dụng kết nối 100% offline qua Bluetooth.")
                 .font(.caption)
-                .foregroundColor(.secondary)
-            HStack(spacing: 10) {
-                Button {
-                    selectedTab = 2
-                } label: {
-                    Label("Mở Thiết bị", systemImage: "dot.radiowaves.left.and.right")
-                        .font(.caption.weight(.semibold))
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.bordered)
-                .tint(.cyan)
+                .foregroundColor(.white.opacity(0.72))
 
-                Button {
-                    viewModel.connectDemoMock()
-                } label: {
-                    Label("Chạy Mô phỏng", systemImage: "play.fill")
-                        .font(.caption.weight(.semibold))
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.bordered)
-                .tint(.orange)
+            Button {
+                selectedTab = 2
+            } label: {
+                Label("Đi tới thiết lập thiết bị", systemImage: "dot.radiowaves.left.and.right")
+                    .font(.caption.weight(.semibold))
+                    .frame(maxWidth: .infinity)
             }
+            .buttonStyle(LiquidGlassButtonStyle(tint: .cyan, prominent: false))
         }
-        .padding(14)
-        .background(Color(white: 0.11), in: RoundedRectangle(cornerRadius: 16))
-        .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color.white.opacity(0.08), lineWidth: 1))
+        .padding(16)
+        .liquidGlass(cornerRadius: 22, tint: .blue, tintOpacity: 0.09)
     }
 }
 
@@ -351,48 +348,65 @@ struct PortTimerSheet: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                Section("Hẹn giờ tự ngắt cổng \(port.displayName)") {
-                    Stepper(value: $selectedMinutes, in: 0...1440, step: 15) {
-                        HStack {
-                            Text("Thời gian")
-                            Spacer()
-                            Text(selectedMinutes == 0 ? "Tắt hẹn giờ" : "\(selectedMinutes) phút")
-                                .foregroundColor(.cyan)
-                                .fontWeight(.semibold)
-                        }
-                    }
+            ZStack {
+                LiquidAmbientCanvas(intensity: 0.35)
 
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 4), spacing: 8) {
-                        ForEach(presets, id: \.self) { min in
-                            Button {
-                                selectedMinutes = min
-                            } label: {
-                                Text(min == 0 ? "Tắt" : "\(min)p")
-                                    .font(.caption.weight(.semibold))
-                                    .frame(maxWidth: .infinity)
-                                    .padding(.vertical, 8)
-                                    .background(
-                                        selectedMinutes == min ? Color.cyan : Color(white: 0.18),
-                                        in: RoundedRectangle(cornerRadius: 10)
-                                    )
-                                    .foregroundColor(selectedMinutes == min ? .black : .white)
+                VStack(spacing: 16) {
+                    VStack(spacing: 14) {
+                        Stepper(value: $selectedMinutes, in: 0...1440, step: 15) {
+                            HStack {
+                                Text("Thời gian tự ngắt")
+                                    .foregroundColor(.white)
+                                Spacer()
+                                Text(selectedMinutes == 0 ? "Tắt hẹn giờ" : "\(selectedMinutes) phút")
+                                    .foregroundColor(.cyan)
+                                    .fontWeight(.bold)
                             }
-                            .buttonStyle(.plain)
+                        }
+
+                        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 4), spacing: 8) {
+                            ForEach(presets, id: \.self) { min in
+                                Button {
+                                    selectedMinutes = min
+                                } label: {
+                                    Text(min == 0 ? "Tắt" : "\(min)p")
+                                        .font(.caption.weight(.semibold))
+                                        .frame(maxWidth: .infinity)
+                                        .padding(.vertical, 9)
+                                        .background(
+                                            selectedMinutes == min ? Color.cyan.opacity(0.45) : Color.white.opacity(0.08),
+                                            in: Capsule()
+                                        )
+                                        .overlay(
+                                            Capsule().strokeBorder(
+                                                selectedMinutes == min ? Color.white.opacity(0.6) : Color.white.opacity(0.15),
+                                                lineWidth: 0.8
+                                            )
+                                        )
+                                        .foregroundColor(.white)
+                                }
+                                .buttonStyle(.plain)
+                            }
                         }
                     }
-                    .padding(.vertical, 4)
+                    .padding(16)
+                    .liquidGlass(cornerRadius: 24, tint: .cyan, tintOpacity: 0.08)
+
+                    Button {
+                        onSave(selectedMinutes)
+                    } label: {
+                        Text("Lưu hẹn giờ \(port.displayName)")
+                            .font(.subheadline.weight(.semibold))
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(LiquidGlassButtonStyle(tint: .cyan, prominent: true))
+
+                    Spacer()
                 }
+                .padding(16)
             }
             .navigationTitle("Hẹn giờ \(port.displayName)")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Lưu") {
-                        onSave(selectedMinutes)
-                    }
-                }
-            }
         }
     }
 }

@@ -45,13 +45,11 @@ public actor CuktechUltraClient {
     public init(
         transport: any BLETransport,
         tokenHex: String,
-        requestTimeout: TimeInterval = 10.0,
-        mockMode: Bool = false
+        requestTimeout: TimeInterval = 10.0
     ) throws {
         self.transport = transport
         self.token = try StandardAuthCrypto.parseTokenHex(tokenHex)
         self.requestTimeout = requestTimeout
-        self.state.mockMode = mockMode
     }
 
     public func setHandlers(

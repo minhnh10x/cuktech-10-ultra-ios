@@ -270,7 +270,6 @@ public struct ChargerState: Equatable, Sendable {
     public var serialNumber: String = ""
     public var firmwareRevision: String = ""
     public var connected: Bool = false
-    public var mockMode: Bool = false
     public var lastUpdated: Date?
 
     public var ports: [ChargerPort: PortTelemetry] = Dictionary(

@@ -106,7 +106,6 @@ final class CuktechProtocolTests: XCTestCase {
         XCTAssertEqual(CuktechCodec.decodeProtocolCtlExtend(encodedExt), ext)
 
         // MiBeacon 0xFE95 with MAC flag (bit 4) and PDID 0x660E (26126)
-        // Reversed MAC bytes 66 55 44 33 22 11 -> 11:22:33:44:55:66
         let adv = Data([0x50, 0x30, 0x0E, 0x66, 0x01, 0x66, 0x55, 0x44, 0x33, 0x22, 0x11])
         let beacon = CuktechCodec.parseMiBeaconFE95(adv)
         XCTAssertEqual(beacon?.pdid, 26126)
@@ -117,30 +116,24 @@ final class CuktechProtocolTests: XCTestCase {
         XCTAssertFalse(CuktechCodec.supportsSpecV2("2.1.2_0039"))
     }
 
-    func testEndToEndMockClientHandshakeAndControl() async throws {
-        let mock = MockChargerTransport(tokenHex: MockChargerTransport.defaultDemoToken)
-        let client = try CuktechUltraClient(
-            transport: mock,
-            tokenHex: MockChargerTransport.defaultDemoToken,
-            requestTimeout: 5.0,
-            mockMode: true
-        )
+    func testChargerStatePropertyApplicationAndXiaomiCloudCrypto() throws {
+        var state = ChargerState()
+        let rawC1 = CuktechCodec.encodePortInfo(voltageV: 20.0, currentA: 4.5, protocolRaw: 1, status: 1)
+        state.applyProperty(PropertyValue(siid: 2, piid: 1, code: 0, value: .uint32(rawC1)))
+        state.applyProperty(PropertyValue(siid: 2, piid: 5, code: 0, value: .uint8(SceneMode.turboSingle.rawValue)))
+        state.applyProperty(PropertyValue(siid: 1, piid: 4, code: 0, value: .string("2.1.2_0079")))
 
-        let state = try await client.connect(fetchInitialState: true)
-        XCTAssertTrue(state.connected)
-        XCTAssertEqual(state.model, "njcuk.fitting.ad1204")
-        XCTAssertGreaterThan(state.totalPowerW, 50.0)
+        XCTAssertEqual(state.ports[.c1]?.powerW, 90.0)
+        XCTAssertEqual(state.totalPowerW, 90.0)
+        XCTAssertEqual(state.sceneMode, .turboSingle)
+        XCTAssertFalse(state.needsWatchdogFirmwareUpdate)
 
-        try await client.setSceneMode(.turboSingle)
-        let afterMode = await client.state
-        XCTAssertEqual(afterMode.sceneMode, .turboSingle)
-
-        try await client.setPortEnabled(.c2, enabled: false)
-        let afterPortOff = await client.state
-        XCTAssertEqual(afterPortOff.ports[.c2]?.enabled, false)
-
-        await client.disconnect()
-        let disconnected = await client.isConnected
-        XCTAssertFalse(disconnected)
+        // Xiaomi Cloud RC4-1024-drop roundtrip & MD5 uppercase hash
+        XCTAssertEqual(XiaomiCloudClient.md5Uppercase("hello"), "5D41402ABC4B2A76B9719D911017C592")
+        let rc4Key = Data("0123456789abcdef".utf8)
+        let msg = Data("{\"getVirtualModel\":false}".utf8)
+        let enc = XiaomiCloudClient.rc4Crypt(key: rc4Key, data: msg)
+        let dec = XiaomiCloudClient.rc4Crypt(key: rc4Key, data: enc)
+        XCTAssertEqual(dec, msg)
     }
 }

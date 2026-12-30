@@ -4,43 +4,46 @@ struct MainTabView: View {
     @ObservedObject var viewModel: ChargerViewModel
     @State private var selectedTab: Int = 0
 
+    private let tabItems = [
+        LiquidGlassTabItem(id: 0, title: "Tổng quan", icon: "bolt.circle.fill"),
+        LiquidGlassTabItem(id: 1, title: "Điều khiển", icon: "slider.horizontal.3"),
+        LiquidGlassTabItem(id: 2, title: "Thiết bị", icon: "dot.radiowaves.left.and.right"),
+    ]
+
     var body: some View {
         ZStack(alignment: .bottom) {
-            TabView(selection: $selectedTab) {
-                DashboardView(viewModel: viewModel, selectedTab: $selectedTab)
-                    .tabItem {
-                        Label("Tổng quan", systemImage: "bolt.circle.fill")
-                    }
-                    .tag(0)
+            LiquidAmbientCanvas(intensity: min(1.0, viewModel.state.totalPowerW / 120.0))
 
-                ControlView(viewModel: viewModel)
-                    .tabItem {
-                        Label("Điều khiển", systemImage: "slider.horizontal.3")
-                    }
-                    .tag(1)
-
-                DeviceSetupView(viewModel: viewModel)
-                    .tabItem {
-                        Label("Thiết bị", systemImage: "dot.radiowaves.left.and.right")
-                    }
-                    .tag(2)
+            Group {
+                switch selectedTab {
+                case 0:
+                    DashboardView(viewModel: viewModel, selectedTab: $selectedTab)
+                case 1:
+                    ControlView(viewModel: viewModel)
+                default:
+                    DeviceSetupView(viewModel: viewModel)
+                }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-            if let toast = viewModel.statusToast {
-                Text(toast)
-                    .font(.subheadline.weight(.medium))
-                    .foregroundColor(.white)
+            VStack(spacing: 10) {
+                if let toast = viewModel.statusToast {
+                    HStack(spacing: 8) {
+                        Image(systemName: "sparkles")
+                            .font(.caption.weight(.semibold))
+                            .foregroundColor(.cyan)
+                        Text(toast)
+                            .font(.subheadline.weight(.medium))
+                            .foregroundColor(.white)
+                    }
                     .padding(.horizontal, 16)
                     .padding(.vertical, 10)
-                    .background(.ultraThinMaterial, in: Capsule())
-                    .overlay(
-                        Capsule()
-                            .stroke(Color.cyan.opacity(0.45), lineWidth: 1)
-                    )
-                    .shadow(color: .black.opacity(0.4), radius: 10, y: 4)
-                    .padding(.bottom, 64)
+                    .liquidGlassCapsule(tint: .cyan, tintOpacity: 0.16, highlighted: true)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
                     .allowsHitTesting(false)
+                }
+
+                LiquidGlassFloatingTabBar(selectedTab: $selectedTab, items: tabItems)
             }
         }
     }

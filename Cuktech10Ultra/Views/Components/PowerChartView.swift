@@ -6,31 +6,33 @@ struct PowerChartView: View {
     @State private var showPerPort = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Label("Biểu đồ công suất thực (W)", systemImage: "chart.xyaxis.line")
                     .font(.subheadline.weight(.semibold))
                     .foregroundColor(.white)
                 Spacer()
-                Picker("Chế độ", selection: $showPerPort) {
-                    Text("Tổng").tag(false)
-                    Text("4 cổng").tag(true)
+                HStack(spacing: 4) {
+                    glassSegmentButton("Tổng", active: !showPerPort) { showPerPort = false }
+                    glassSegmentButton("4 cổng", active: showPerPort) { showPerPort = true }
                 }
-                .pickerStyle(.segmented)
-                .frame(width: 132)
+                .padding(3)
+                .background(Color.white.opacity(0.08), in: Capsule())
+                .overlay(Capsule().strokeBorder(Color.white.opacity(0.18), lineWidth: 0.7))
             }
 
             if samples.count < 2 {
-                VStack(spacing: 6) {
+                VStack(spacing: 8) {
                     Image(systemName: "waveform.path.ecg")
-                        .font(.title3)
-                        .foregroundColor(.secondary)
-                    Text("Đang thu thập dữ liệu công suất theo thời gian thực...")
+                        .font(.title2)
+                        .foregroundColor(.cyan.opacity(0.75))
+                    Text("Đang chờ dữ liệu công suất theo thời gian thực từ củ sạc...")
                         .font(.caption)
-                        .foregroundColor(.secondary)
+                        .foregroundColor(.white.opacity(0.62))
+                        .multilineTextAlignment(.center)
                 }
                 .frame(maxWidth: .infinity)
-                .frame(height: 150)
+                .frame(height: 155)
             } else {
                 Chart {
                     if !showPerPort {
@@ -42,7 +44,7 @@ struct PowerChartView: View {
                             .interpolationMethod(.catmullRom)
                             .foregroundStyle(
                                 LinearGradient(
-                                    colors: [Color.cyan.opacity(0.35), Color.cyan.opacity(0.02)],
+                                    colors: [Color.cyan.opacity(0.42), Color.blue.opacity(0.14), Color.cyan.opacity(0.01)],
                                     startPoint: .top,
                                     endPoint: .bottom
                                 )
@@ -53,8 +55,14 @@ struct PowerChartView: View {
                                 y: .value("Tổng W", item.totalW)
                             )
                             .interpolationMethod(.catmullRom)
-                            .lineStyle(StrokeStyle(lineWidth: 2.5))
-                            .foregroundStyle(Color.cyan)
+                            .lineStyle(StrokeStyle(lineWidth: 2.6))
+                            .foregroundStyle(
+                                LinearGradient(
+                                    colors: [Color.cyan, Color.white.opacity(0.9)],
+                                    startPoint: .leading,
+                                    endPoint: .trailing
+                                )
+                            )
                         }
                     } else {
                         ForEach(samples) { item in
@@ -63,28 +71,28 @@ struct PowerChartView: View {
                                 y: .value("W", item.c1W),
                                 series: .value("Cổng", "C1")
                             )
-                            .foregroundStyle(Color(red: 0.08, green: 0.80, blue: 1.0))
+                            .foregroundStyle(Color(red: 0.10, green: 0.84, blue: 1.0))
 
                             LineMark(
                                 x: .value("Thời gian", item.timestamp),
                                 y: .value("W", item.c2W),
                                 series: .value("Cổng", "C2")
                             )
-                            .foregroundStyle(Color(red: 0.25, green: 0.88, blue: 0.65))
+                            .foregroundStyle(Color(red: 0.22, green: 0.92, blue: 0.68))
 
                             LineMark(
                                 x: .value("Thời gian", item.timestamp),
                                 y: .value("W", item.c3W),
                                 series: .value("Cổng", "C3")
                             )
-                            .foregroundStyle(Color(red: 0.65, green: 0.52, blue: 1.0))
+                            .foregroundStyle(Color(red: 0.68, green: 0.56, blue: 1.0))
 
                             LineMark(
                                 x: .value("Thời gian", item.timestamp),
                                 y: .value("W", item.aW),
                                 series: .value("Cổng", "USB-A")
                             )
-                            .foregroundStyle(Color(red: 1.0, green: 0.64, blue: 0.20))
+                            .foregroundStyle(Color(red: 1.0, green: 0.68, blue: 0.22))
                         }
                     }
                 }
@@ -93,48 +101,60 @@ struct PowerChartView: View {
                 .chartYAxis {
                     AxisMarks(position: .leading) { value in
                         AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5, dash: [3]))
-                            .foregroundStyle(Color.white.opacity(0.12))
+                            .foregroundStyle(Color.white.opacity(0.14))
                         AxisValueLabel {
                             if let w = value.as(Double.self) {
                                 Text("\(Int(w))W")
                                     .font(.caption2)
-                                    .foregroundColor(.secondary)
+                                    .foregroundColor(.white.opacity(0.60))
                             }
                         }
                     }
                 }
-                .frame(height: 165)
+                .frame(height: 170)
 
                 if showPerPort {
                     HStack(spacing: 14) {
-                        legendDot("C1", color: Color(red: 0.08, green: 0.80, blue: 1.0))
-                        legendDot("C2", color: Color(red: 0.25, green: 0.88, blue: 0.65))
-                        legendDot("C3", color: Color(red: 0.65, green: 0.52, blue: 1.0))
-                        legendDot("USB-A", color: Color(red: 1.0, green: 0.64, blue: 0.20))
+                        legendDot("C1", color: Color(red: 0.10, green: 0.84, blue: 1.0))
+                        legendDot("C2", color: Color(red: 0.22, green: 0.92, blue: 0.68))
+                        legendDot("C3", color: Color(red: 0.68, green: 0.56, blue: 1.0))
+                        legendDot("USB-A", color: Color(red: 1.0, green: 0.68, blue: 0.22))
                     }
                     .font(.caption2)
                 }
             }
         }
-        .padding(14)
-        .background(
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .fill(Color(white: 0.11))
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .stroke(Color.white.opacity(0.08), lineWidth: 1)
-        )
+        .padding(16)
+        .liquidGlass(cornerRadius: 24, tint: .cyan, tintOpacity: 0.07)
     }
 
     private var peakPower: Double {
         samples.map(\.totalW).max() ?? 0
     }
 
+    private func glassSegmentButton(_ title: String, active: Bool, action: @escaping () -> Void) -> some View {
+        Button {
+            withAnimation(.spring(response: 0.28, dampingFraction: 0.8)) {
+                action()
+            }
+        } label: {
+            Text(title)
+                .font(.caption2.weight(.semibold))
+                .foregroundColor(active ? .white : .white.opacity(0.60))
+                .padding(.horizontal, 10)
+                .padding(.vertical, 5)
+                .background(
+                    active ? Color.cyan.opacity(0.38) : Color.clear,
+                    in: Capsule()
+                )
+        }
+        .buttonStyle(.plain)
+    }
+
     private func legendDot(_ title: String, color: Color) -> some View {
         HStack(spacing: 4) {
             Circle().fill(color).frame(width: 7, height: 7)
-            Text(title).foregroundColor(.secondary)
+            Text(title).foregroundColor(.white.opacity(0.72))
         }
     }
 }
