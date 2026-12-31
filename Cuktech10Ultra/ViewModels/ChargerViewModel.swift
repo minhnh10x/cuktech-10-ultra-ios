@@ -57,6 +57,12 @@ public final class ChargerViewModel: ObservableObject {
     private let scanner = CuktechBLEScanner()
     private var pollTask: Task<Void, Never>?
     private var toastTask: Task<Void, Never>?
+    private var connectTask: Task<Void, Never>?
+    private var foregroundCheckTask: Task<Void, Never>?
+    private var userManuallyDisconnected: Bool = false
+    private var isAppInForeground: Bool = true
+    private var didEnterBackground: Bool = false
+    private var lastAutoConnectAt: Date?
 
     private let maxHistorySamples = 60 // ~2.5-3 minutes of live rolling history
 
@@ -131,6 +137,10 @@ public final class ChargerViewModel: ObservableObject {
     // MARK: - BLE Scanning
 
     public func startScan() {
+        connectTask?.cancel()
+        connectTask = nil
+        foregroundCheckTask?.cancel()
+        foregroundCheckTask = nil
         scanError = nil
         isScanning = true
         Task {
@@ -167,10 +177,65 @@ public final class ChargerViewModel: ObservableObject {
         showToast(t("Đã chọn \(item.name)", en: "Selected \(item.name)"))
     }
 
+    // MARK: - App Lifecycle & Auto-Connect
+
+    public func handleScenePhaseChange(_ newPhase: ScenePhase) {
+        switch newPhase {
+        case .background:
+            isAppInForeground = false
+            didEnterBackground = true
+            userManuallyDisconnected = false
+            foregroundCheckTask?.cancel()
+            foregroundCheckTask = nil
+
+        case .inactive:
+            break
+
+        case .active:
+            isAppInForeground = true
+            let cameFromBackground = didEnterBackground
+            didEnterBackground = false
+
+            foregroundCheckTask?.cancel()
+            foregroundCheckTask = Task { [weak self] in
+                // Brief settle delay prevents cold-launch CoreBluetooth TCC race
+                // and lets iOS deliver any queued background disconnect callbacks.
+                try? await Task.sleep(nanoseconds: 350_000_000)
+                guard !Task.isCancelled, let self else { return }
+                guard self.hasConfiguredToken, !self.isScanning, !self.userManuallyDisconnected else { return }
+
+                if self.phase.isConnected, let activeClient = self.client {
+                    let linkAlive = await activeClient.isConnected
+                    if !linkAlive {
+                        await self.disconnectInternal()
+                        self.phase = .disconnected
+                        self.connectRealDevice(isAuto: true)
+                    } else if cameFromBackground {
+                        do {
+                            _ = try await activeClient.refreshTelemetry()
+                            _ = try await activeClient.refreshTimers()
+                        } catch {
+                            guard !Task.isCancelled, !self.userManuallyDisconnected else { return }
+                            await self.disconnectInternal()
+                            self.phase = .disconnected
+                            self.connectRealDevice(isAuto: true)
+                        }
+                    }
+                } else if !self.phase.isBusy {
+                    self.connectRealDevice(isAuto: true)
+                }
+            }
+
+        @unknown default:
+            break
+        }
+    }
+
     // MARK: - Connection Lifecycle
 
-    public func connectRealDevice() {
+    public func connectRealDevice(isAuto: Bool = false) {
         guard hasConfiguredToken else {
+            guard !isAuto else { return }
             let msg = t(
                 "Vui lòng nhập hoặc lấy BLE Token (24 ký tự hex) trong tab Thiết bị trước khi kết nối.",
                 en: "Please enter or fetch the BLE Token (24 hex chars) in the Device tab before connecting."
@@ -179,32 +244,64 @@ public final class ChargerViewModel: ObservableObject {
             showToast(t("Chưa có BLE Token hợp lệ", en: "Valid BLE Token required"))
             return
         }
+
+        if isAuto {
+            guard !isScanning, !phase.isConnected, !phase.isBusy, !userManuallyDisconnected else { return }
+            if let last = lastAutoConnectAt, Date().timeIntervalSince(last) < 3.0 {
+                return
+            }
+            lastAutoConnectAt = Date()
+        } else {
+            userManuallyDisconnected = false
+            foregroundCheckTask?.cancel()
+            foregroundCheckTask = nil
+        }
+
         stopScan()
-        Task {
-            await disconnectInternal()
-            phase = .connecting(t("Đang tìm và bắt tay StandardAuth...", en: "Searching & running StandardAuth..."))
-            showToast(t("Đang kết nối tới \(displayChargerName)...", en: "Connecting to \(displayChargerName)..."))
+        connectTask?.cancel()
+        connectTask = Task { [weak self] in
+            guard let self else { return }
+            await self.disconnectInternal()
+            guard !Task.isCancelled else { return }
+
+            if isAuto {
+                self.phase = .connecting(self.t("Đang tự động kết nối...", en: "Auto-connecting..."))
+            } else {
+                self.phase = .connecting(self.t("Đang tìm và bắt tay StandardAuth...", en: "Searching & running StandardAuth..."))
+                self.showToast(self.t("Đang kết nối tới \(self.displayChargerName)...", en: "Connecting to \(self.displayChargerName)..."))
+            }
+
             do {
-                let uuid = UUID(uuidString: profile.peripheralUUID)
+                let uuid = UUID(uuidString: self.profile.peripheralUUID)
                 let transport = CoreBluetoothTransport(
                     peripheralID: uuid,
-                    mac: profile.mac.isEmpty ? nil : profile.mac,
-                    scanTimeout: 12.0
+                    mac: self.profile.mac.isEmpty ? nil : self.profile.mac,
+                    scanTimeout: isAuto ? 6.0 : 12.0
                 )
                 let newClient = try CuktechUltraClient(
                     transport: transport,
-                    tokenHex: bleTokenHex,
-                    requestTimeout: 10.0
+                    tokenHex: self.bleTokenHex,
+                    requestTimeout: isAuto ? 7.0 : 10.0
                 )
-                await attachAndConnect(newClient)
+                await self.attachAndConnect(newClient, isAuto: isAuto)
             } catch {
-                phase = .error(error.localizedDescription)
-                showToast(t("Kết nối thất bại", en: "Connection failed"))
+                guard !Task.isCancelled else { return }
+                if isAuto {
+                    self.phase = .disconnected
+                } else {
+                    self.phase = .error(error.localizedDescription)
+                    self.showToast(self.t("Kết nối thất bại", en: "Connection failed"))
+                }
             }
         }
     }
 
     public func disconnect() {
+        userManuallyDisconnected = true
+        connectTask?.cancel()
+        connectTask = nil
+        foregroundCheckTask?.cancel()
+        foregroundCheckTask = nil
         Task {
             await disconnectInternal()
             phase = .disconnected
@@ -212,7 +309,7 @@ public final class ChargerViewModel: ObservableObject {
         }
     }
 
-    private func attachAndConnect(_ newClient: CuktechUltraClient) async {
+    private func attachAndConnect(_ newClient: CuktechUltraClient, isAuto: Bool) async {
         self.client = newClient
         await newClient.setHandlers(
             onStateUpdate: { [weak self] updated in
@@ -229,6 +326,11 @@ public final class ChargerViewModel: ObservableObject {
 
         do {
             let initialState = try await newClient.connect(fetchInitialState: true)
+            guard !Task.isCancelled, !userManuallyDisconnected else {
+                await newClient.disconnect()
+                if self.client === newClient { self.client = nil }
+                return
+            }
             if let resolvedID = await newClient.resolvedPeripheralID {
                 profile.peripheralUUID = resolvedID.uuidString
                 ChargerStorage.shared.saveProfile(profile)
@@ -238,9 +340,21 @@ public final class ChargerViewModel: ObservableObject {
             showToast(t("Đã kết nối thành công với \(displayChargerName)", en: "Connected to \(displayChargerName)"))
             startBackgroundPolling()
         } catch {
-            self.client = nil
-            phase = .error(error.localizedDescription)
-            showToast(t("Không thể kết nối: \(error.localizedDescription)", en: "Connection error: \(error.localizedDescription)"))
+            await newClient.disconnect()
+            if self.client === newClient {
+                self.client = nil
+            }
+            guard !Task.isCancelled, !userManuallyDisconnected else {
+                phase = .disconnected
+                return
+            }
+            if isAuto {
+                // Charger unavailable or out of range: return cleanly to idle without error banner
+                phase = .disconnected
+            } else {
+                phase = .error(error.localizedDescription)
+                showToast(t("Không thể kết nối: \(error.localizedDescription)", en: "Connection error: \(error.localizedDescription)"))
+            }
         }
     }
 
@@ -261,6 +375,18 @@ public final class ChargerViewModel: ObservableObject {
         client = nil
         state = ChargerState()
         powerHistory.removeAll()
+
+        if userManuallyDisconnected {
+            phase = .disconnected
+            return
+        }
+
+        if !isAppInForeground {
+            // Silently clear while suspended in multitasking; scenePhase(.active) will auto-reconnect on return
+            phase = .disconnected
+            return
+        }
+
         phase = .error(t("Mất kết nối Bluetooth với củ sạc. Nhấn Kết nối lại.", en: "Bluetooth connection lost. Tap Connect again."))
     }
 
@@ -317,12 +443,6 @@ public final class ChargerViewModel: ObservableObject {
     }
 
     // MARK: - Charger Commands
-
-    public func refreshAll() {
-        runCommand(successMessage: t("Đã đồng bộ dữ liệu mới nhất", en: "Synced latest charger data")) { client in
-            _ = try await client.refresh()
-        }
-    }
 
     public func setSceneMode(_ mode: SceneMode) {
         let modeTitle = mode.title(in: appLanguage)

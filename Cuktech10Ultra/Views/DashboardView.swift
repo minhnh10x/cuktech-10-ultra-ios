@@ -168,32 +168,14 @@ struct DashboardView: View {
             }
 
             if viewModel.phase.isConnected {
-                AdaptiveGlassContainer(spacing: 10) {
-                    HStack(spacing: 10) {
-                        Button {
-                            viewModel.refreshAll()
-                        } label: {
-                            Label(lang.text("Đồng bộ dữ liệu", en: "Sync Data"), systemImage: "arrow.clockwise")
-                                .font(.subheadline.weight(.semibold))
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.82)
-                                .frame(maxWidth: .infinity)
-                        }
-                        .adaptiveGlassButton(tint: .cyan, prominent: false)
-                        .disabled(viewModel.isPerformingCommand)
-
-                        Button {
-                            viewModel.disconnect()
-                        } label: {
-                            Label(lang.text("Ngắt kết nối", en: "Disconnect"), systemImage: "bolt.slash.fill")
-                                .font(.subheadline.weight(.semibold))
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.82)
-                                .frame(maxWidth: .infinity)
-                        }
-                        .adaptiveGlassButton(tint: .red, prominent: false)
-                    }
+                Button {
+                    viewModel.disconnect()
+                } label: {
+                    Label(lang.text("Ngắt kết nối BLE", en: "Disconnect BLE"), systemImage: "bolt.slash.fill")
+                        .font(.subheadline.weight(.semibold))
+                        .frame(maxWidth: .infinity)
                 }
+                .adaptiveGlassButton(tint: .red, prominent: false)
             } else if viewModel.phase.isBusy {
                 HStack(spacing: 10) {
                     ProgressView()
