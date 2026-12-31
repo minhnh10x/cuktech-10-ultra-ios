@@ -75,11 +75,15 @@ public enum ChargerPort: String, CaseIterable, Identifiable, Sendable {
     public var id: String { rawValue }
 
     public var displayName: String {
+        displayName(in: .vietnamese)
+    }
+
+    public func displayName(in language: AppLanguage) -> String {
         switch self {
-        case .c1: return "Cổng C1"
-        case .c2: return "Cổng C2"
-        case .c3: return "Cổng C3"
-        case .a: return "Cổng A"
+        case .c1: return language.text("Cổng C1", en: "Port C1")
+        case .c2: return language.text("Cổng C2", en: "Port C2")
+        case .c3: return language.text("Cổng C3", en: "Port C3")
+        case .a: return language.text("Cổng A", en: "Port A")
         }
     }
 
@@ -128,45 +132,81 @@ public enum SceneMode: UInt8, CaseIterable, Identifiable, Sendable {
     public var id: UInt8 { rawValue }
 
     public var title: String {
+        title(in: .vietnamese)
+    }
+
+    public func title(in language: AppLanguage) -> String {
         switch self {
-        case .aiSmart: return "Chế độ AI"
-        case .digitalEco: return "Chế độ Đa thiết bị (Hybrid)"
-        case .turboSingle: return "Ưu tiên 1 Laptop"
-        case .balanced: return "Sạc 2 Laptop cân bằng"
+        case .aiSmart: return language.text("Chế độ AI", en: "AI Mode")
+        case .digitalEco: return language.text("Chế độ Đa thiết bị (Hybrid)", en: "Hybrid Mode")
+        case .turboSingle: return language.text("Ưu tiên 1 Laptop", en: "Single Laptop")
+        case .balanced: return language.text("Sạc 2 Laptop cân bằng", en: "Dual Laptops")
         }
     }
 
     public var subtitle: String {
+        subtitle(in: .vietnamese)
+    }
+
+    public func subtitle(in language: AppLanguage) -> String {
         switch self {
         case .aiSmart:
-            return "Tự động nhận diện thiết bị và điều chỉnh công suất đầu ra tối ưu, không cần cài đặt thủ công."
+            return language.text(
+                "Tự động nhận diện thiết bị và điều chỉnh công suất đầu ra tối ưu, không cần cài đặt thủ công.",
+                en: "Adapt to the device's requirements and dynamically adjust output power. No manual settings required."
+            )
         case .digitalEco:
-            return "Sạc nhanh đồng bộ nhiều thiết bị cùng lúc, cấp nguồn tối ưu cho trọn bộ hệ sinh thái."
+            return language.text(
+                "Sạc nhanh đồng bộ nhiều thiết bị cùng lúc, cấp nguồn tối ưu cho trọn bộ hệ sinh thái.",
+                en: "Multi-device coordinated fast charging, one-click full power for the entire suite."
+            )
         case .turboSingle:
-            return "Ưu tiên công suất cao nhất cho 1 laptop và tự động chia nguồn thông minh cho thiết bị khác."
+            return language.text(
+                "Ưu tiên công suất cao nhất cho 1 laptop và tự động chia nguồn thông minh cho thiết bị khác.",
+                en: "Prioritize high-power charging for the laptop, and smartly co-charge other devices."
+            )
         case .balanced:
-            return "Phân bổ công suất cân bằng cho 2 laptop cùng lúc, đảm bảo cả hiệu suất sạc và tuổi thọ pin."
+            return language.text(
+                "Phân bổ công suất cân bằng cho 2 laptop cùng lúc, đảm bảo cả hiệu suất sạc và tuổi thọ pin.",
+                en: "Balanced power supply for dual notebooks, ensuring both efficiency and battery life."
+            )
         }
     }
 
     public var allocationHighlights: [String] {
+        allocationHighlights(in: .vietnamese)
+    }
+
+    public func allocationHighlights(in language: AppLanguage) -> [String] {
         switch self {
         case .aiSmart:
             return []
         case .digitalEco:
-            return [
+            return language == .english ? [
+                "C1 70W (Laptop) + C2 (Pad/Phone)",
+                "C1 70W (Laptop) + C2 (Pad) + C3 (Phone)",
+                "C1 70W + C2 (Phone) + C3 (Watch) + A (Earphones)",
+            ] : [
                 "C1 70W (Laptop) + C2 (Tablet/ĐT)",
                 "C1 70W + C2 (Tablet) + C3 (ĐT)",
                 "C1 70W + C2 (ĐT) + C3 (Đồng hồ) + A (Tai nghe)",
             ]
         case .turboSingle:
-            return [
+            return language == .english ? [
+                "C1 100W (Laptop) + C2 (Phone/Other)",
+                "C1/C2 100W (Laptop) + C3/A (Phone/Other)",
+                "C1 70W (Laptop) + C2 (Pad/Phone) + C3/A (Other)",
+            ] : [
                 "C1 100W (Laptop) + C2 (ĐT/Khác)",
                 "C1/C2 100W (Laptop) + C3/A (ĐT/Khác)",
                 "C1 70W (Laptop) + C2 (Tablet/ĐT) + C3/A",
             ]
         case .balanced:
-            return [
+            return language == .english ? [
+                "C1 60W (Laptop) + C2 60W (Laptop)",
+                "C1 45W + C2 45W + C3 (Phone/Other)",
+                "C1 45W + C2 45W + C3 (Watch) + A (Earphones)",
+            ] : [
                 "C1 60W (Laptop) + C2 60W (Laptop)",
                 "C1 45W + C2 45W + C3 (ĐT/Khác)",
                 "C1 45W + C2 45W + C3 (Đồng hồ) + A (Tai nghe)",
@@ -194,12 +234,16 @@ public enum ScreenTimeout: UInt8, CaseIterable, Identifiable, Sendable {
     public var id: UInt8 { rawValue }
 
     public var title: String {
+        title(in: .vietnamese)
+    }
+
+    public func title(in language: AppLanguage) -> String {
         switch self {
-        case .min1: return "1 phút"
-        case .min5: return "5 phút"
-        case .min10: return "10 phút"
-        case .min30: return "30 phút"
-        case .alwaysOn: return "Luôn sáng"
+        case .min1: return language.text("1 phút", en: "1 min")
+        case .min5: return language.text("5 phút", en: "5 mins")
+        case .min10: return language.text("10 phút", en: "10 mins")
+        case .min30: return language.text("30 phút", en: "30 mins")
+        case .alwaysOn: return language.text("Luôn sáng", en: "Always on")
         }
     }
 }
@@ -211,9 +255,13 @@ public enum ScreenLanguage: UInt8, CaseIterable, Identifiable, Sendable {
     public var id: UInt8 { rawValue }
 
     public var title: String {
+        title(in: .vietnamese)
+    }
+
+    public func title(in language: AppLanguage) -> String {
         switch self {
-        case .english: return "Tiếng Anh"
-        case .chinese: return "Tiếng Trung (中文)"
+        case .english: return language.text("Tiếng Anh", en: "English")
+        case .chinese: return language.text("Tiếng Trung (中文)", en: "Chinese (中文)")
         }
     }
 }
@@ -392,7 +440,9 @@ public struct ChargerState: Equatable, Sendable {
             if let v = value.intValue {
                 let mask = CuktechCodec.decodePortMask(UInt8(truncatingIfNeeded: v))
                 for port in ChargerPort.allCases {
-                    ports[port]?.delayEnabled = mask[port] ?? false
+                    if mask[port] == true {
+                        ports[port]?.delayEnabled = true
+                    }
                 }
             }
 
@@ -403,6 +453,7 @@ public struct ChargerState: Equatable, Sendable {
             if let v = value.intValue {
                 let port = ChargerPort.allCases[Int(prop.piid - CuktechConstants.piidDelayTimeC1)]
                 ports[port]?.delayMinutes = v
+                ports[port]?.delayEnabled = v > 0
             }
 
         case CuktechConstants.piidScreenLanguage:
@@ -659,16 +710,20 @@ public enum CuktechCodec {
         ]
     }
 
-    public static func settingsReads(includeV2: Bool) -> [PropertyReadReq] {
-        var reqs: [PropertyReadReq] = [
-            PropertyReadReq(siid: CuktechConstants.siidCharger, piid: CuktechConstants.piidSceneMode),
-            PropertyReadReq(siid: CuktechConstants.siidCharger, piid: CuktechConstants.piidScreenSaveTime),
-            PropertyReadReq(siid: CuktechConstants.siidCharger, piid: CuktechConstants.piidProtocolCtrl),
+    public static func timerReads() -> [PropertyReadReq] {
+        [
             PropertyReadReq(siid: CuktechConstants.siidCharger, piid: CuktechConstants.piidDelayDownSetting),
             PropertyReadReq(siid: CuktechConstants.siidCharger, piid: CuktechConstants.piidDelayTimeC1),
             PropertyReadReq(siid: CuktechConstants.siidCharger, piid: CuktechConstants.piidDelayTimeC2),
             PropertyReadReq(siid: CuktechConstants.siidCharger, piid: CuktechConstants.piidDelayTimeC3),
             PropertyReadReq(siid: CuktechConstants.siidCharger, piid: CuktechConstants.piidDelayTimeA),
+        ]
+    }
+
+    public static func settingsReads(includeV2: Bool) -> [PropertyReadReq] {
+        var reqs: [PropertyReadReq] = [
+            PropertyReadReq(siid: CuktechConstants.siidCharger, piid: CuktechConstants.piidSceneMode),
+            PropertyReadReq(siid: CuktechConstants.siidCharger, piid: CuktechConstants.piidScreenSaveTime),
             PropertyReadReq(siid: CuktechConstants.siidCharger, piid: CuktechConstants.piidScreenLanguage),
             PropertyReadReq(siid: CuktechConstants.siidCharger, piid: CuktechConstants.piidUsbAAlwaysOn),
             PropertyReadReq(siid: CuktechConstants.siidCharger, piid: CuktechConstants.piidPortCtrl),
@@ -679,6 +734,8 @@ public enum CuktechCodec {
                 PropertyReadReq(siid: CuktechConstants.siidCharger, piid: CuktechConstants.piidScreenDirectionLock),
                 PropertyReadReq(siid: CuktechConstants.siidCharger, piid: CuktechConstants.piidProtocolCtlExtend),
             ])
+        } else {
+            reqs.append(PropertyReadReq(siid: CuktechConstants.siidCharger, piid: CuktechConstants.piidProtocolCtrl))
         }
         return reqs
     }
@@ -687,29 +744,42 @@ public enum CuktechCodec {
         PropertyWriteReq(siid: CuktechConstants.siidCharger, piid: CuktechConstants.piidEnter, value: .uint8(2))
     }
 
-    public static func formatTimerBadge(_ minutes: Int) -> String {
-        guard minutes > 0 else { return "Tắt" }
-        let h = minutes / 60
-        let m = minutes % 60
-        if h == 0 {
-            return "\(m)p"
+    /// Formats power/voltage/current/energy values, showing "0" instead of "0.0" or "0.00" when zero/idle.
+    public static func formatMetric(_ value: Double, decimals: Int = 1) -> String {
+        let threshold = decimals >= 2 ? 0.005 : 0.05
+        if abs(value) < threshold {
+            return "0"
         }
-        if m == 0 {
-            return "\(h)g"
-        }
-        return String(format: "%dg%02d", h, m)
+        return String(format: "%.\(decimals)f", value)
     }
 
-    public static func formatTimerVerbose(_ minutes: Int) -> String {
-        guard minutes > 0 else { return "Tắt hẹn giờ" }
+    public static func formatTimerBadge(_ minutes: Int, in language: AppLanguage = .vietnamese) -> String {
+        guard minutes > 0 else { return language.text("Tắt", en: "Off") }
         let h = minutes / 60
         let m = minutes % 60
-        if h == 0 {
-            return "\(m) phút"
+        if language == .english {
+            if h == 0 { return "\(m)m" }
+            if m == 0 { return "\(h)h" }
+            return String(format: "%dh%02d", h, m)
+        } else {
+            if h == 0 { return "\(m)p" }
+            if m == 0 { return "\(h)g" }
+            return String(format: "%dg%02d", h, m)
         }
-        if m == 0 {
-            return "\(h) giờ"
+    }
+
+    public static func formatTimerVerbose(_ minutes: Int, in language: AppLanguage = .vietnamese) -> String {
+        guard minutes > 0 else { return language.text("Tắt hẹn giờ", en: "Off") }
+        let h = minutes / 60
+        let m = minutes % 60
+        if language == .english {
+            if h == 0 { return "\(m) min" }
+            if m == 0 { return "\(h) h" }
+            return "\(h) h \(m) min"
+        } else {
+            if h == 0 { return "\(m) phút" }
+            if m == 0 { return "\(h) giờ" }
+            return "\(h) giờ \(m) phút"
         }
-        return "\(h) giờ \(m) phút"
     }
 }

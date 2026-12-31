@@ -31,18 +31,22 @@ public final class ChargerStorage {
     private let tokenAccount = "ble_standard_auth_token"
     private let fallbackTokenKey = "cuktech_ble_token_fallback_v1"
     private let profileKey = "cuktech_saved_profile_v1"
-    private let keepScreenAwakeKey = "cuktech_keep_screen_awake_v1"
+    private let appLanguageKey = "cuktech_app_language_v1"
 
     private init() {}
 
     // MARK: - App Preferences
 
-    public func loadKeepScreenAwake() -> Bool {
-        UserDefaults.standard.bool(forKey: keepScreenAwakeKey)
+    public func loadAppLanguage() -> AppLanguage {
+        if let raw = UserDefaults.standard.string(forKey: appLanguageKey),
+           let lang = AppLanguage(rawValue: raw) {
+            return lang
+        }
+        return .systemDefault
     }
 
-    public func saveKeepScreenAwake(_ enabled: Bool) {
-        UserDefaults.standard.set(enabled, forKey: keepScreenAwakeKey)
+    public func saveAppLanguage(_ language: AppLanguage) {
+        UserDefaults.standard.set(language.rawValue, forKey: appLanguageKey)
     }
 
     // MARK: - Profile (UserDefaults)

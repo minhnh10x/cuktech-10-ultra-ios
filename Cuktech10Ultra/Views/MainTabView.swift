@@ -4,28 +4,31 @@ struct MainTabView: View {
     @ObservedObject var viewModel: ChargerViewModel
     @State private var selectedTab: Int = 0
 
+    private var lang: AppLanguage { viewModel.appLanguage }
+
     var body: some View {
         // On iOS 26+ compiled with Xcode 26 SDK, standard SwiftUI TabView renders Apple's
         // native floating Liquid Glass tab bar with real optical refraction and fluid lens morphing.
         TabView(selection: $selectedTab) {
             DashboardView(viewModel: viewModel, selectedTab: $selectedTab)
                 .tabItem {
-                    Label("Tổng quan", systemImage: "bolt.circle.fill")
+                    Label(lang.text("Tổng quan", en: "Overview"), systemImage: "bolt.circle.fill")
                 }
                 .tag(0)
 
             ControlView(viewModel: viewModel)
                 .tabItem {
-                    Label("Điều khiển", systemImage: "slider.horizontal.3")
+                    Label(lang.text("Điều khiển", en: "Control"), systemImage: "slider.horizontal.3")
                 }
                 .tag(1)
 
             DeviceSetupView(viewModel: viewModel)
                 .tabItem {
-                    Label("Thiết bị", systemImage: "dot.radiowaves.left.and.right")
+                    Label(lang.text("Thiết bị", en: "Device"), systemImage: "dot.radiowaves.left.and.right")
                 }
                 .tag(2)
         }
+        .environment(\.appLanguage, viewModel.appLanguage)
         .overlay(alignment: .top) {
             if let toast = viewModel.statusToast {
                 HStack(spacing: 8) {

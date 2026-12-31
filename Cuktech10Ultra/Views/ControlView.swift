@@ -7,6 +7,8 @@ struct ControlView: View {
     @State private var showRenameAlert = false
     @State private var renameDraft = ""
 
+    private var lang: AppLanguage { viewModel.appLanguage }
+
     private var controlsDisabled: Bool {
         !viewModel.phase.isConnected || viewModel.isPerformingCommand
     }
@@ -23,7 +25,10 @@ struct ControlView: View {
                                 Image(systemName: "bolt.slash.circle.fill")
                                     .foregroundColor(.orange)
                                     .font(.title3)
-                                Text("Hãy kết nối củ sạc qua Bluetooth để điều chỉnh các thông số phần cứng.")
+                                Text(lang.text(
+                                    "Hãy kết nối củ sạc qua Bluetooth để điều chỉnh các thông số phần cứng.",
+                                    en: "Connect to your charger over Bluetooth to adjust hardware settings."
+                                ))
                                     .font(.caption)
                                     .foregroundColor(.white.opacity(0.78))
                                 Spacer()
@@ -33,11 +38,15 @@ struct ControlView: View {
                         }
 
                         // 1. Scene Mode (Official Mi Home Scenarios)
-                        LiquidSectionHeader(title: "Chế độ phân bổ công suất", icon: "sparkles")
+                        LiquidSectionHeader(
+                            title: lang.text("Chế độ phân bổ công suất", en: "Power Allocation Scenarios"),
+                            icon: "sparkles"
+                        )
                         AdaptiveGlassContainer(spacing: 10) {
                             VStack(spacing: 10) {
                                 ForEach(SceneMode.allCases) { mode in
                                     let selected = viewModel.state.sceneMode == mode
+                                    let highlights = mode.allocationHighlights(in: lang)
                                     Button {
                                         viewModel.setSceneMode(mode)
                                     } label: {
@@ -53,10 +62,10 @@ struct ControlView: View {
                                                     )
 
                                                 VStack(alignment: .leading, spacing: 3) {
-                                                    Text(mode.title)
+                                                    Text(mode.title(in: lang))
                                                         .font(.subheadline.weight(.semibold))
                                                         .foregroundColor(.white)
-                                                    Text(mode.subtitle)
+                                                    Text(mode.subtitle(in: lang))
                                                         .font(.caption2)
                                                         .foregroundColor(.white.opacity(0.66))
                                                         .multilineTextAlignment(.leading)
@@ -72,9 +81,9 @@ struct ControlView: View {
                                                 }
                                             }
 
-                                            if !mode.allocationHighlights.isEmpty {
+                                            if !highlights.isEmpty {
                                                 VStack(alignment: .leading, spacing: 4) {
-                                                    ForEach(mode.allocationHighlights, id: \.self) { line in
+                                                    ForEach(highlights, id: \.self) { line in
                                                         HStack(spacing: 6) {
                                                             Circle()
                                                                 .fill(selected ? Color.cyan.opacity(0.85) : Color.white.opacity(0.35))
@@ -105,19 +114,25 @@ struct ControlView: View {
                             }
                         }
 
-                        // 2. Port Switches & Timers
-                        LiquidSectionHeader(title: "Công tắc cổng & Hẹn giờ tự ngắt", icon: "power")
+                        // 2. Port Switches & Timers (Symmetric top/bottom 16pt padding)
+                        LiquidSectionHeader(
+                            title: lang.text("Công tắc cổng & Hẹn giờ tự ngắt", en: "Port Switches & Auto Power-Off"),
+                            icon: "power"
+                        )
                         VStack(spacing: 0) {
-                            ForEach(Array(ChargerPort.allCases.enumerated()), id: \.element.id) { idx, port in
+                            ForEach(ChargerPort.allCases) { port in
                                 let p = viewModel.state.ports[port] ?? PortTelemetry(port: port)
                                 HStack(spacing: 10) {
                                     VStack(alignment: .leading, spacing: 2) {
-                                        Text(port.displayName)
+                                        Text(port.displayName(in: lang))
                                             .font(.subheadline.weight(.semibold))
                                             .foregroundColor(.white)
                                         Text(p.delayEnabled && p.delayMinutes > 0
-                                             ? "Hẹn tắt sau \(CuktechCodec.formatTimerVerbose(p.delayMinutes))"
-                                             : String(format: "%.1fW • %@", p.powerW, p.protocolName == "NONE" ? "Chờ tải" : p.protocolName))
+                                             ? lang.text(
+                                                "Hẹn tắt sau \(CuktechCodec.formatTimerVerbose(p.delayMinutes, in: .vietnamese))",
+                                                en: "Turns off in \(CuktechCodec.formatTimerVerbose(p.delayMinutes, in: .english))"
+                                             )
+                                             : "\(CuktechCodec.formatMetric(p.powerW, decimals: 1))W • \(p.protocolName == "NONE" ? lang.text("Chờ tải", en: "Idle") : p.protocolName)")
                                             .font(.caption2)
                                             .foregroundColor(p.delayEnabled && p.delayMinutes > 0 ? .orange : .white.opacity(0.60))
                                     }
@@ -144,38 +159,41 @@ struct ControlView: View {
                                 }
                                 .padding(.vertical, 10)
 
-                                if idx < ChargerPort.allCases.count - 1 {
-                                    Divider().overlay(Color.white.opacity(0.10))
-                                }
+                                Divider().overlay(Color.white.opacity(0.10))
                             }
-
-                            Divider().overlay(Color.white.opacity(0.10))
 
                             Toggle(isOn: Binding(
                                 get: { viewModel.state.usbAAlwaysOn },
                                 set: { viewModel.setUSBAAlwaysOn($0) }
                             )) {
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text("Sạc dòng nhỏ Cổng A")
+                                    Text(lang.text("Sạc dòng nhỏ Cổng A", en: "Port A Trickle Charging"))
                                         .font(.subheadline.weight(.medium))
                                         .foregroundColor(.white)
-                                    Text("Giữ Cổng A hoạt động trong 4 giờ cho tai nghe, đồng hồ")
+                                    Text(lang.text(
+                                        "Giữ Cổng A hoạt động trong 4 giờ cho tai nghe, đồng hồ",
+                                        en: "Keep Port A active for 4 hours for earbuds & watches"
+                                    ))
                                         .font(.caption2)
                                         .foregroundColor(.white.opacity(0.60))
                                 }
                             }
                             .tint(.orange)
                             .disabled(controlsDisabled)
-                            .padding(.top, 11)
+                            .padding(.vertical, 10)
                         }
-                        .padding(16)
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 6)
                         .liquidGlass(cornerRadius: 24, tint: .cyan, tintOpacity: 0.07)
 
-                        // 3. Built-in 1.57" TFT Screen settings (Uniform 44pt row height)
-                        LiquidSectionHeader(title: "Màn hình TFT 1.57 inch trên củ sạc", icon: "display")
+                        // 3. Built-in 1.57" TFT Screen settings (Uniform 46pt row height)
+                        LiquidSectionHeader(
+                            title: lang.text("Màn hình TFT 1.57 inch trên củ sạc", en: "Built-in 1.57-inch TFT Screen"),
+                            icon: "display"
+                        )
                         VStack(spacing: 0) {
                             HStack(spacing: 12) {
-                                Text("Thời gian sáng màn hình")
+                                Text(lang.text("Thời gian sáng màn hình", en: "Screen On Time"))
                                     .font(.subheadline)
                                     .foregroundColor(.white)
                                 Spacer()
@@ -185,15 +203,15 @@ struct ControlView: View {
                                             viewModel.setScreenTimeout(item)
                                         } label: {
                                             if viewModel.state.screenSaveTime == item {
-                                                Label(item.title, systemImage: "checkmark")
+                                                Label(item.title(in: lang), systemImage: "checkmark")
                                             } else {
-                                                Text(item.title)
+                                                Text(item.title(in: lang))
                                             }
                                         }
                                     }
                                 } label: {
                                     HStack(spacing: 5) {
-                                        Text(viewModel.state.screenSaveTime.title)
+                                        Text(viewModel.state.screenSaveTime.title(in: lang))
                                             .font(.subheadline.weight(.medium))
                                             .foregroundColor(.white.opacity(0.90))
                                         Image(systemName: "chevron.up.chevron.down")
@@ -211,25 +229,25 @@ struct ControlView: View {
                             Divider().overlay(Color.white.opacity(0.10))
 
                             HStack(spacing: 12) {
-                                Text("Ngôn ngữ hiển thị")
+                                Text(lang.text("Ngôn ngữ hiển thị", en: "Display Language"))
                                     .font(.subheadline)
                                     .foregroundColor(.white)
                                 Spacer()
                                 Menu {
-                                    ForEach(ScreenLanguage.allCases) { lang in
+                                    ForEach(ScreenLanguage.allCases) { screenLang in
                                         Button {
-                                            viewModel.setScreenLanguage(lang)
+                                            viewModel.setScreenLanguage(screenLang)
                                         } label: {
-                                            if viewModel.state.screenLanguage == lang {
-                                                Label(lang.title, systemImage: "checkmark")
+                                            if viewModel.state.screenLanguage == screenLang {
+                                                Label(screenLang.title(in: lang), systemImage: "checkmark")
                                             } else {
-                                                Text(lang.title)
+                                                Text(screenLang.title(in: lang))
                                             }
                                         }
                                     }
                                 } label: {
                                     HStack(spacing: 5) {
-                                        Text(viewModel.state.screenLanguage.title)
+                                        Text(viewModel.state.screenLanguage.title(in: lang))
                                             .font(.subheadline.weight(.medium))
                                             .foregroundColor(.white.opacity(0.90))
                                         Image(systemName: "chevron.up.chevron.down")
@@ -247,7 +265,7 @@ struct ControlView: View {
                             if viewModel.state.specV2Supported {
                                 Divider().overlay(Color.white.opacity(0.10))
 
-                                Toggle("Tự tắt sau 5 phút không tải", isOn: Binding(
+                                Toggle(lang.text("Tự tắt sau 5 phút không tải", en: "Auto Screen Off (5 mins idle)"), isOn: Binding(
                                     get: { viewModel.state.screenOffWhileIdle },
                                     set: { viewModel.setScreenOffWhileIdle($0) }
                                 ))
@@ -259,7 +277,7 @@ struct ControlView: View {
 
                                 Divider().overlay(Color.white.opacity(0.10))
 
-                                Toggle("Khóa xoay màn hình", isOn: Binding(
+                                Toggle(lang.text("Khóa xoay màn hình", en: "Screen Orientation Lock"), isOn: Binding(
                                     get: { viewModel.state.screenDirectionLock },
                                     set: { viewModel.setScreenDirectionLock($0) }
                                 ))
@@ -276,47 +294,54 @@ struct ControlView: View {
 
                         // 4. Fast-charge protocol switches
                         if viewModel.state.specV2Supported {
-                            LiquidSectionHeader(title: "Giao thức sạc nhanh theo cổng", icon: "bolt.shield.fill")
-                            VStack(spacing: 10) {
-                                protocolToggle("Cổng C1 • PD", value: viewModel.state.protocolV2.c1PD) { val in
+                            LiquidSectionHeader(
+                                title: lang.text("Giao thức sạc nhanh theo cổng", en: "Per-Port Charging Protocols"),
+                                icon: "bolt.shield.fill"
+                            )
+                            VStack(spacing: 0) {
+                                protocolToggle("\(ChargerPort.c1.displayName(in: lang)) • PD", value: viewModel.state.protocolV2.c1PD) { val in
                                     viewModel.updateProtocolV2 { $0.c1PD = val }
                                 }
-                                protocolToggle("Cổng C1 • PPS", value: viewModel.state.protocolV2.c1PPS) { val in
+                                protocolToggle("\(ChargerPort.c1.displayName(in: lang)) • PPS", value: viewModel.state.protocolV2.c1PPS) { val in
                                     viewModel.updateProtocolV2 { $0.c1PPS = val }
                                 }
-                                protocolToggle("Cổng C1 • UFCS", value: viewModel.state.protocolV2.c1UFCS) { val in
+                                protocolToggle("\(ChargerPort.c1.displayName(in: lang)) • UFCS", value: viewModel.state.protocolV2.c1UFCS) { val in
                                     viewModel.updateProtocolV2 { $0.c1UFCS = val }
                                 }
-                                Divider().overlay(Color.white.opacity(0.10))
-                                protocolToggle("Cổng C2 • PD", value: viewModel.state.protocolV2.c2PD) { val in
+                                Divider().overlay(Color.white.opacity(0.10)).padding(.vertical, 4)
+                                protocolToggle("\(ChargerPort.c2.displayName(in: lang)) • PD", value: viewModel.state.protocolV2.c2PD) { val in
                                     viewModel.updateProtocolV2 { $0.c2PD = val }
                                 }
-                                protocolToggle("Cổng C2 • PPS", value: viewModel.state.protocolV2.c2PPS) { val in
+                                protocolToggle("\(ChargerPort.c2.displayName(in: lang)) • PPS", value: viewModel.state.protocolV2.c2PPS) { val in
                                     viewModel.updateProtocolV2 { $0.c2PPS = val }
                                 }
-                                protocolToggle("Cổng C2 • UFCS", value: viewModel.state.protocolV2.c2UFCS) { val in
+                                protocolToggle("\(ChargerPort.c2.displayName(in: lang)) • UFCS", value: viewModel.state.protocolV2.c2UFCS) { val in
                                     viewModel.updateProtocolV2 { $0.c2UFCS = val }
                                 }
-                                Divider().overlay(Color.white.opacity(0.10))
-                                protocolToggle("Cổng C3 • SCP (Huawei)", value: viewModel.state.protocolV2.c3SCP) { val in
+                                Divider().overlay(Color.white.opacity(0.10)).padding(.vertical, 4)
+                                protocolToggle("\(ChargerPort.c3.displayName(in: lang)) • SCP (Huawei)", value: viewModel.state.protocolV2.c3SCP) { val in
                                     viewModel.updateProtocolV2 { $0.c3SCP = val }
                                 }
-                                protocolToggle("Cổng C3 • UFCS", value: viewModel.state.protocolV2.c3UFCS) { val in
+                                protocolToggle("\(ChargerPort.c3.displayName(in: lang)) • UFCS", value: viewModel.state.protocolV2.c3UFCS) { val in
                                     viewModel.updateProtocolV2 { $0.c3UFCS = val }
                                 }
-                                Divider().overlay(Color.white.opacity(0.10))
-                                protocolToggle("Cổng A • SCP (Huawei)", value: viewModel.state.protocolV2.aSCP) { val in
+                                Divider().overlay(Color.white.opacity(0.10)).padding(.vertical, 4)
+                                protocolToggle("\(ChargerPort.a.displayName(in: lang)) • SCP (Huawei)", value: viewModel.state.protocolV2.aSCP) { val in
                                     viewModel.updateProtocolV2 { $0.aSCP = val }
                                 }
-                                protocolToggle("Cổng A • UFCS", value: viewModel.state.protocolV2.aUFCS) { val in
+                                protocolToggle("\(ChargerPort.a.displayName(in: lang)) • UFCS", value: viewModel.state.protocolV2.aUFCS) { val in
                                     viewModel.updateProtocolV2 { $0.aUFCS = val }
                                 }
                             }
-                            .padding(16)
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 6)
                             .liquidGlass(cornerRadius: 24, tint: .purple, tintOpacity: 0.08)
                         } else {
-                            LiquidSectionHeader(title: "Giao thức sạc nhanh", icon: "bolt.shield.fill")
-                            VStack(spacing: 10) {
+                            LiquidSectionHeader(
+                                title: lang.text("Giao thức sạc nhanh", en: "Fast-Charging Protocols"),
+                                icon: "bolt.shield.fill"
+                            )
+                            VStack(spacing: 0) {
                                 protocolToggle("Huawei SCP", value: viewModel.state.protocolV1.scp) { val in
                                     viewModel.updateProtocolV1 { $0.scp = val }
                                 }
@@ -327,15 +352,19 @@ struct ControlView: View {
                                     viewModel.updateProtocolV1 { $0.ufcs = val }
                                 }
                             }
-                            .padding(16)
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 6)
                             .liquidGlass(cornerRadius: 24, tint: .purple, tintOpacity: 0.08)
                         }
 
-                        // 5. Device Info, App Preferences & Reset
-                        LiquidSectionHeader(title: "Thông tin củ sạc & Tùy chọn", icon: "cpu")
-                        VStack(spacing: 12) {
+                        // 5. Device Info, App Language & Reset
+                        LiquidSectionHeader(
+                            title: lang.text("Thông tin củ sạc & Tùy chọn", en: "Charger Info & Preferences"),
+                            icon: "cpu"
+                        )
+                        VStack(spacing: 0) {
                             HStack(spacing: 8) {
-                                Text("Tên củ sạc")
+                                Text(lang.text("Tên củ sạc", en: "Charger Name"))
                                     .font(.subheadline)
                                     .foregroundColor(.white.opacity(0.68))
                                 Spacer()
@@ -347,7 +376,7 @@ struct ControlView: View {
                                     renameDraft = viewModel.displayChargerName
                                     showRenameAlert = true
                                 } label: {
-                                    Text("Đổi tên")
+                                    Text(lang.text("Đổi tên", en: "Rename"))
                                         .font(.caption.weight(.semibold))
                                         .foregroundColor(.cyan)
                                         .padding(.horizontal, 10)
@@ -356,46 +385,64 @@ struct ControlView: View {
                                 }
                                 .buttonStyle(.plain)
                             }
+                            .frame(minHeight: 46)
 
                             Divider().overlay(Color.white.opacity(0.10))
-                            infoRow("Model MIoT", value: viewModel.state.model)
+
+                            HStack(spacing: 12) {
+                                Text(lang.text("Ngôn ngữ ứng dụng", en: "App Language"))
+                                    .font(.subheadline)
+                                    .foregroundColor(.white.opacity(0.68))
+                                Spacer()
+                                Menu {
+                                    ForEach(AppLanguage.allCases) { option in
+                                        Button {
+                                            viewModel.appLanguage = option
+                                        } label: {
+                                            if viewModel.appLanguage == option {
+                                                Label(option.displayName, systemImage: "checkmark")
+                                            } else {
+                                                Text(option.displayName)
+                                            }
+                                        }
+                                    }
+                                } label: {
+                                    HStack(spacing: 5) {
+                                        Text(viewModel.appLanguage.displayName)
+                                            .font(.subheadline.weight(.medium))
+                                            .foregroundColor(.white.opacity(0.90))
+                                        Image(systemName: "chevron.up.chevron.down")
+                                            .font(.caption2.weight(.semibold))
+                                            .foregroundColor(.cyan)
+                                    }
+                                    .padding(.horizontal, 10)
+                                    .padding(.vertical, 6)
+                                    .background(Color.white.opacity(0.08), in: Capsule())
+                                }
+                            }
+                            .frame(minHeight: 46)
+
+                            Divider().overlay(Color.white.opacity(0.10))
+                            infoRow(lang.text("Model MIoT", en: "MIoT Model"), value: viewModel.state.model)
                             Divider().overlay(Color.white.opacity(0.10))
                             infoRow("Firmware", value: viewModel.state.firmwareRevision.isEmpty ? "—" : viewModel.state.firmwareRevision)
                             Divider().overlay(Color.white.opacity(0.10))
-                            infoRow("Số sê-ri", value: viewModel.state.serialNumber.isEmpty ? "—" : viewModel.state.serialNumber)
-                            Divider().overlay(Color.white.opacity(0.10))
-
-                            Toggle(isOn: $viewModel.keepScreenAwake) {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text("Giữ màn hình iPhone luôn bật")
-                                        .font(.subheadline)
-                                        .foregroundColor(.white)
-                                    Text("Ngăn màn hình tự khóa khi đang theo dõi công suất sạc")
-                                        .font(.caption2)
-                                        .foregroundColor(.white.opacity(0.58))
-                                }
-                            }
-                            .tint(.cyan)
-
-                            Divider().overlay(Color.white.opacity(0.10))
-
-                            Toggle("Tự động cập nhật Cổng C3 & Cổng A (3 giây)", isOn: $viewModel.autoPollEnabled)
-                                .font(.subheadline)
-                                .foregroundColor(.white)
-                                .tint(.cyan)
+                            infoRow(lang.text("Số sê-ri", en: "Serial Number"), value: viewModel.state.serialNumber.isEmpty ? "—" : viewModel.state.serialNumber)
 
                             Button {
                                 showResetConfirm = true
                             } label: {
-                                Label("Khôi phục cài đặt mặc định", systemImage: "arrow.counterclockwise.circle")
+                                Label(lang.text("Khôi phục cài đặt mặc định", en: "Restore Factory Defaults"), systemImage: "arrow.counterclockwise.circle")
                                     .font(.subheadline.weight(.semibold))
                                     .frame(maxWidth: .infinity)
                             }
                             .adaptiveGlassButton(tint: .red, prominent: false)
                             .disabled(controlsDisabled)
-                            .padding(.top, 4)
+                            .padding(.top, 12)
+                            .padding(.bottom, 10)
                         }
-                        .padding(16)
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 6)
                         .liquidGlass(cornerRadius: 24, tint: .cyan, tintOpacity: 0.06)
                     }
                     .padding(.horizontal, 16)
@@ -403,28 +450,35 @@ struct ControlView: View {
                     .padding(.bottom, 28)
                 }
             }
-            .navigationTitle("Điều khiển củ sạc")
-            .alert("Đổi tên củ sạc", isPresented: $showRenameAlert) {
-                TextField("Nhập tên hiển thị...", text: $renameDraft)
-                Button("Hủy", role: .cancel) {}
-                Button("Lưu") {
+            .navigationTitle(lang.text("Điều khiển củ sạc", en: "Charger Control"))
+            .alert(lang.text("Đổi tên củ sạc", en: "Rename Charger"), isPresented: $showRenameAlert) {
+                TextField(lang.text("Nhập tên hiển thị...", en: "Enter display name..."), text: $renameDraft)
+                Button(lang.text("Hủy", en: "Cancel"), role: .cancel) {}
+                Button(lang.text("Lưu", en: "Save")) {
                     viewModel.renameCharger(renameDraft)
                 }
             } message: {
-                Text("Tên này sẽ hiển thị trên màn hình chính và các thông báo kết nối.")
+                Text(lang.text(
+                    "Tên này sẽ hiển thị trên màn hình chính và các thông báo kết nối.",
+                    en: "This name will appear on the home screen and connection alerts."
+                ))
             }
-            .alert("Khôi phục mặc định?", isPresented: $showResetConfirm) {
-                Button("Hủy", role: .cancel) {}
-                Button("Khôi phục", role: .destructive) {
+            .alert(lang.text("Khôi phục mặc định?", en: "Restore Factory Defaults?"), isPresented: $showResetConfirm) {
+                Button(lang.text("Hủy", en: "Cancel"), role: .cancel) {}
+                Button(lang.text("Khôi phục", en: "Restore"), role: .destructive) {
                     viewModel.resetFactorySettings()
                 }
             } message: {
-                Text("Tất cả chế độ công suất, màn hình, hẹn giờ và giao thức trên củ sạc sẽ trở về mặc định nhà sản xuất.")
+                Text(lang.text(
+                    "Tất cả chế độ công suất, màn hình, hẹn giờ và giao thức trên củ sạc sẽ trở về mặc định nhà sản xuất.",
+                    en: "All power allocation modes, screen settings, timers, and protocol switches on the charger will be reset to factory defaults."
+                ))
             }
             .sheet(item: $timerTargetPort) { port in
                 PortTimerSheet(
                     port: port,
                     currentMinutes: viewModel.state.ports[port]?.delayMinutes ?? 0,
+                    language: viewModel.appLanguage,
                     onSave: { minutes in
                         viewModel.setPortTimer(port, minutes: minutes)
                         timerTargetPort = nil
@@ -445,6 +499,7 @@ struct ControlView: View {
         .foregroundColor(.white)
         .tint(.cyan)
         .disabled(controlsDisabled)
+        .frame(minHeight: 42)
     }
 
     private func infoRow(_ label: String, value: String) -> some View {
@@ -457,5 +512,6 @@ struct ControlView: View {
                 .font(.subheadline.monospaced())
                 .foregroundColor(.white)
         }
+        .frame(minHeight: 44)
     }
 }

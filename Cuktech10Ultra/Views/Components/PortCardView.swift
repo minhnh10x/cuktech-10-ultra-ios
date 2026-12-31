@@ -1,6 +1,8 @@
 import SwiftUI
 
 struct PortCardView: View {
+    @Environment(\.appLanguage) private var lang
+
     let telemetry: PortTelemetry
     let isConnected: Bool
     let isBusy: Bool
@@ -30,7 +32,7 @@ struct PortCardView: View {
                     .frame(width: 8, height: 8)
                     .shadow(color: telemetry.isActive ? accentColor.opacity(0.9) : .clear, radius: 5)
 
-                Text(telemetry.port.displayName)
+                Text(telemetry.port.displayName(in: lang))
                     .font(.subheadline.weight(.bold))
                     .foregroundColor(.white)
                     .lineLimit(1)
@@ -49,10 +51,10 @@ struct PortCardView: View {
                 .frame(width: 42, height: 26)
             }
 
-            // Row 2: Main Wattage + Single-line Protocol Pill Badge (PD 15W / PPS 100W / TẮT)
+            // Row 2: Main Wattage ("0" when idle) + Single-line Protocol Pill Badge
             HStack(alignment: .center, spacing: 6) {
                 HStack(alignment: .firstTextBaseline, spacing: 2) {
-                    Text(String(format: "%.1f", telemetry.powerW))
+                    Text(CuktechCodec.formatMetric(telemetry.powerW, decimals: 1))
                         .font(.system(size: 28, weight: .bold, design: .rounded))
                         .monospacedDigit()
                         .foregroundColor(telemetry.isActive ? .white : .white.opacity(0.45))
@@ -66,7 +68,7 @@ struct PortCardView: View {
                 Spacer(minLength: 4)
 
                 if !telemetry.enabled {
-                    Text("TẮT")
+                    Text(lang.text("TẮT", en: "OFF"))
                         .font(.system(size: 10, weight: .bold))
                         .foregroundColor(.red.opacity(0.95))
                         .lineLimit(1)
@@ -89,14 +91,14 @@ struct PortCardView: View {
             }
             .frame(minHeight: 34)
 
-            // Row 3: Voltage / Current + Timer button (fixed height so all 4 cards align)
+            // Row 3: Voltage / Current ("0V"/"0A" when idle) + Timer button
             HStack(spacing: 6) {
-                Label(String(format: "%.1fV", telemetry.voltageV), systemImage: "bolt")
+                Label("\(CuktechCodec.formatMetric(telemetry.voltageV, decimals: 1))V", systemImage: "bolt")
                     .font(.caption2.monospacedDigit().weight(.medium))
                     .foregroundColor(.white.opacity(0.74))
                     .lineLimit(1)
                     .minimumScaleFactor(0.85)
-                Label(String(format: "%.1fA", telemetry.currentA), systemImage: "waveform.path.ecg")
+                Label("\(CuktechCodec.formatMetric(telemetry.currentA, decimals: 1))A", systemImage: "waveform.path.ecg")
                     .font(.caption2.monospacedDigit().weight(.medium))
                     .foregroundColor(.white.opacity(0.74))
                     .lineLimit(1)
@@ -106,7 +108,7 @@ struct PortCardView: View {
                     Button(action: onTapTimer) {
                         HStack(spacing: 3) {
                             Image(systemName: "timer")
-                            Text(CuktechCodec.formatTimerBadge(telemetry.delayMinutes))
+                            Text(CuktechCodec.formatTimerBadge(telemetry.delayMinutes, in: lang))
                         }
                         .font(.caption2.weight(.semibold))
                         .foregroundColor(.orange)
@@ -134,11 +136,11 @@ struct PortCardView: View {
             // Row 4: Always-present metadata line so cards never stretch unevenly
             Group {
                 if telemetry.sharedC3A {
-                    Text("Cổng C3 & A chia sẻ 5V")
+                    Text(lang.text("Cổng C3 & A chia sẻ 5V", en: "Port C3 & A share 5V"))
                         .font(.caption2.weight(.medium))
                         .foregroundColor(.orange)
                 } else {
-                    Text(String(format: "Phiên sạc: %.2f Wh", telemetry.sessionEnergyWh))
+                    Text("\(lang.text("Phiên sạc", en: "Session")): \(CuktechCodec.formatMetric(telemetry.sessionEnergyWh, decimals: 2)) Wh")
                         .font(.caption2.monospacedDigit())
                         .foregroundColor(.white.opacity(telemetry.sessionEnergyWh > 0.005 ? 0.65 : 0.34))
                 }

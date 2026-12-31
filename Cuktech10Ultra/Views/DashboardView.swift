@@ -7,6 +7,8 @@ struct DashboardView: View {
     @State private var showRenameAlert = false
     @State private var renameDraft = ""
 
+    private var lang: AppLanguage { viewModel.appLanguage }
+
     private let columns = [
         GridItem(.flexible(), spacing: 12),
         GridItem(.flexible(), spacing: 12),
@@ -33,7 +35,10 @@ struct DashboardView: View {
                             onboardingGlassCard
                         }
 
-                        LiquidSectionHeader(title: "4 cổng sạc thời gian thực", icon: "bolt.batteryblock.fill")
+                        LiquidSectionHeader(
+                            title: lang.text("4 cổng sạc thời gian thực", en: "4 Real-Time Charging Ports"),
+                            icon: "bolt.batteryblock.fill"
+                        )
 
                         AdaptiveGlassContainer(spacing: 12) {
                             LazyVGrid(columns: columns, spacing: 12) {
@@ -63,9 +68,6 @@ struct DashboardView: View {
             }
             .navigationTitle(viewModel.displayChargerName)
             .toolbar {
-                ToolbarItem(placement: .navigationBarLeading) {
-                    connectionBadge
-                }
                 ToolbarItemGroup(placement: .navigationBarTrailing) {
                     if viewModel.phase.isConnected {
                         Button {
@@ -81,11 +83,23 @@ struct DashboardView: View {
                             renameDraft = viewModel.displayChargerName
                             showRenameAlert = true
                         } label: {
-                            Label("Đổi tên củ sạc", systemImage: "pencil")
+                            Label(lang.text("Đổi tên củ sạc", en: "Rename Charger"), systemImage: "pencil")
                         }
 
-                        Toggle(isOn: $viewModel.keepScreenAwake) {
-                            Label("Giữ màn hình luôn bật", systemImage: "sun.max.fill")
+                        Menu {
+                            ForEach(AppLanguage.allCases) { option in
+                                Button {
+                                    viewModel.appLanguage = option
+                                } label: {
+                                    if viewModel.appLanguage == option {
+                                        Label(option.displayName, systemImage: "checkmark")
+                                    } else {
+                                        Text(option.displayName)
+                                    }
+                                }
+                            }
+                        } label: {
+                            Label(lang.text("Ngôn ngữ ứng dụng", en: "App Language"), systemImage: "globe")
                         }
 
                         if viewModel.phase.isConnected {
@@ -93,12 +107,12 @@ struct DashboardView: View {
                             Button {
                                 viewModel.resetSessionEnergy()
                             } label: {
-                                Label("Đặt lại Wh & biểu đồ", systemImage: "arrow.counterclockwise")
+                                Label(lang.text("Đặt lại Wh & biểu đồ", en: "Reset Wh & Chart"), systemImage: "arrow.counterclockwise")
                             }
                             Button(role: .destructive) {
                                 viewModel.disconnect()
                             } label: {
-                                Label("Ngắt kết nối BLE", systemImage: "bolt.slash.fill")
+                                Label(lang.text("Ngắt kết nối BLE", en: "Disconnect BLE"), systemImage: "bolt.slash.fill")
                             }
                         }
                     } label: {
@@ -106,19 +120,23 @@ struct DashboardView: View {
                     }
                 }
             }
-            .alert("Đổi tên củ sạc", isPresented: $showRenameAlert) {
-                TextField("Nhập tên hiển thị...", text: $renameDraft)
-                Button("Hủy", role: .cancel) {}
-                Button("Lưu") {
+            .alert(lang.text("Đổi tên củ sạc", en: "Rename Charger"), isPresented: $showRenameAlert) {
+                TextField(lang.text("Nhập tên hiển thị...", en: "Enter display name..."), text: $renameDraft)
+                Button(lang.text("Hủy", en: "Cancel"), role: .cancel) {}
+                Button(lang.text("Lưu", en: "Save")) {
                     viewModel.renameCharger(renameDraft)
                 }
             } message: {
-                Text("Tên này sẽ hiển thị trên thanh tiêu đề và các thông báo kết nối.")
+                Text(lang.text(
+                    "Tên này sẽ hiển thị trên thanh tiêu đề và các thông báo kết nối.",
+                    en: "This name will appear in the navigation title and connection alerts."
+                ))
             }
             .sheet(item: $timerTargetPort) { port in
                 PortTimerSheet(
                     port: port,
                     currentMinutes: viewModel.state.ports[port]?.delayMinutes ?? 0,
+                    language: viewModel.appLanguage,
                     onSave: { minutes in
                         viewModel.setPortTimer(port, minutes: minutes)
                         timerTargetPort = nil
@@ -131,40 +149,6 @@ struct DashboardView: View {
 
     // MARK: - Subviews
 
-    private var connectionBadge: some View {
-        HStack(spacing: 6) {
-            Circle()
-                .fill(statusDotColor)
-                .frame(width: 8, height: 8)
-                .shadow(color: statusDotColor.opacity(0.85), radius: 4)
-            Text(statusShortText)
-                .font(.caption.weight(.semibold))
-                .foregroundColor(.white.opacity(0.92))
-                .lineLimit(1)
-                .fixedSize(horizontal: true, vertical: false)
-        }
-        .fixedSize(horizontal: true, vertical: false)
-        .padding(.horizontal, 6)
-    }
-
-    private var statusDotColor: Color {
-        switch viewModel.phase {
-        case .connected: return .green
-        case .connecting: return .yellow
-        case .disconnected: return .gray
-        case .error: return .red
-        }
-    }
-
-    private var statusShortText: String {
-        switch viewModel.phase {
-        case .connected: return "Đã kết nối"
-        case .connecting: return "Đang nối..."
-        case .disconnected: return "Chưa nối"
-        case .error: return "Lỗi BLE"
-        }
-    }
-
     private var heroPowerCard: some View {
         let total = viewModel.state.totalPowerW
         let progress = min(1.0, max(0.0, total / 120.0))
@@ -172,13 +156,13 @@ struct DashboardView: View {
         return VStack(spacing: 16) {
             HStack(alignment: .center) {
                 VStack(alignment: .leading, spacing: 7) {
-                    Text("TỔNG CÔNG SUẤT ĐẦU RA")
+                    Text(lang.text("TỔNG CÔNG SUẤT ĐẦU RA", en: "TOTAL OUTPUT POWER"))
                         .font(.caption2.weight(.bold))
                         .tracking(1.3)
                         .foregroundColor(.white.opacity(0.62))
 
                     HStack(alignment: .firstTextBaseline, spacing: 5) {
-                        Text(String(format: "%.1f", total))
+                        Text(CuktechCodec.formatMetric(total, decimals: 1))
                             .font(.system(size: 50, weight: .heavy, design: .rounded))
                             .monospacedDigit()
                             .foregroundStyle(
@@ -194,7 +178,7 @@ struct DashboardView: View {
                     }
 
                     HStack(spacing: 8) {
-                        Label(viewModel.state.sceneMode.title, systemImage: viewModel.state.sceneMode.symbolName)
+                        Label(viewModel.state.sceneMode.title(in: lang), systemImage: viewModel.state.sceneMode.symbolName)
                             .font(.caption2.weight(.semibold))
                             .foregroundColor(.cyan)
                             .lineLimit(1)
@@ -238,7 +222,7 @@ struct DashboardView: View {
                         Text("\(Int((progress * 100).rounded()))%")
                             .font(.headline.weight(.bold).monospacedDigit())
                             .foregroundColor(.white)
-                        Text(String(format: "%.2f Wh", viewModel.state.totalSessionEnergyWh))
+                        Text("\(CuktechCodec.formatMetric(viewModel.state.totalSessionEnergyWh, decimals: 2)) Wh")
                             .font(.caption2.monospacedDigit())
                             .foregroundColor(.white.opacity(0.65))
                     }
@@ -251,7 +235,7 @@ struct DashboardView: View {
                 Button {
                     viewModel.disconnect()
                 } label: {
-                    Label("Ngắt kết nối BLE", systemImage: "bolt.slash.fill")
+                    Label(lang.text("Ngắt kết nối BLE", en: "Disconnect BLE"), systemImage: "bolt.slash.fill")
                         .font(.subheadline.weight(.semibold))
                         .frame(maxWidth: .infinity)
                 }
@@ -278,7 +262,9 @@ struct DashboardView: View {
                     }
                 } label: {
                     Label(
-                        viewModel.hasConfiguredToken ? "Kết nối \(viewModel.displayChargerName)" : "Thiết lập BLE Token",
+                        viewModel.hasConfiguredToken
+                            ? lang.text("Kết nối \(viewModel.displayChargerName)", en: "Connect \(viewModel.displayChargerName)")
+                            : lang.text("Thiết lập BLE Token", en: "Set Up BLE Token"),
                         systemImage: viewModel.hasConfiguredToken ? "bolt.horizontal.fill" : "key.fill"
                     )
                     .font(.subheadline.weight(.semibold))
@@ -297,10 +283,16 @@ struct DashboardView: View {
                 .foregroundColor(.orange)
                 .font(.title3)
             VStack(alignment: .leading, spacing: 4) {
-                Text("Khuyến nghị cập nhật Firmware (hiện tại: \(viewModel.state.firmwareRevision))")
+                Text(lang.text(
+                    "Khuyến nghị cập nhật Firmware (hiện tại: \(viewModel.state.firmwareRevision))",
+                    en: "Firmware Update Recommended (current: \(viewModel.state.firmwareRevision))"
+                ))
                     .font(.caption.weight(.bold))
                     .foregroundColor(.orange)
-                Text("Bản firmware từ 2.1.2_0079 trở lên khắc phục lỗi treo chip giao thức gây xuất áp cao bất thường. Hãy ngắt BLE ở đây và cập nhật OTA trong app Mi Home (vùng Trung Quốc).")
+                Text(lang.text(
+                    "Bản firmware từ 2.1.2_0079 trở lên khắc phục lỗi treo chip giao thức gây xuất áp cao bất thường. Hãy ngắt BLE ở đây và cập nhật OTA trong app Mi Home (vùng Trung Quốc).",
+                    en: "Firmware 2.1.2_0079+ fixes a protocol-chip watchdog bug. Disconnect BLE here and update OTA in the Mi Home app (China region)."
+                ))
                     .font(.caption2)
                     .foregroundColor(.white.opacity(0.78))
             }
@@ -324,17 +316,20 @@ struct DashboardView: View {
 
     private var onboardingGlassCard: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Label("Kết nối lần đầu với củ sạc nội địa", systemImage: "sparkles")
+            Label(lang.text("Kết nối lần đầu với củ sạc nội địa", en: "First-Time Charger Setup"), systemImage: "sparkles")
                 .font(.subheadline.weight(.semibold))
                 .foregroundColor(.white)
-            Text("Vào tab Thiết bị để lấy 12-byte BLE Token từ tài khoản Mi Home (vùng Trung Quốc CN) một lần duy nhất. Sau khi lưu, ứng dụng kết nối 100% offline qua Bluetooth.")
+            Text(lang.text(
+                "Vào tab Thiết bị để lấy 12-byte BLE Token từ tài khoản Mi Home (vùng Trung Quốc CN) một lần duy nhất. Sau khi lưu, ứng dụng kết nối 100% offline qua Bluetooth.",
+                en: "Go to the Device tab to fetch your 12-byte BLE Token from Xiaomi Cloud (China region) once. Once saved, the app connects 100% offline over Bluetooth."
+            ))
                 .font(.caption)
                 .foregroundColor(.white.opacity(0.74))
 
             Button {
                 selectedTab = 2
             } label: {
-                Label("Đi tới thiết lập thiết bị", systemImage: "dot.radiowaves.left.and.right")
+                Label(lang.text("Đi tới thiết lập thiết bị", en: "Go to Device Setup"), systemImage: "dot.radiowaves.left.and.right")
                     .font(.caption.weight(.semibold))
                     .frame(maxWidth: .infinity)
             }
@@ -350,26 +345,43 @@ struct DashboardView: View {
 struct PortTimerSheet: View {
     let port: ChargerPort
     let currentMinutes: Int
+    let language: AppLanguage
     let onSave: (Int) -> Void
 
     @Environment(\.dismiss) private var dismiss
     @State private var selectedHours: Int
     @State private var selectedMinutes: Int
 
-    private let presets: [(label: String, minutes: Int)] = [
-        ("Tắt", 0),
-        ("15p", 15),
-        ("30p", 30),
-        ("1 giờ", 60),
-        ("2 giờ", 120),
-        ("4 giờ", 240),
-        ("8 giờ", 480),
-        ("12 giờ", 720),
-    ]
+    private var presets: [(label: String, minutes: Int)] {
+        if language == .english {
+            return [
+                ("Off", 0),
+                ("15m", 15),
+                ("30m", 30),
+                ("1h", 60),
+                ("2h", 120),
+                ("4h", 240),
+                ("8h", 480),
+                ("12h", 720),
+            ]
+        } else {
+            return [
+                ("Tắt", 0),
+                ("15p", 15),
+                ("30p", 30),
+                ("1 giờ", 60),
+                ("2 giờ", 120),
+                ("4 giờ", 240),
+                ("8 giờ", 480),
+                ("12 giờ", 720),
+            ]
+        }
+    }
 
-    init(port: ChargerPort, currentMinutes: Int, onSave: @escaping (Int) -> Void) {
+    init(port: ChargerPort, currentMinutes: Int, language: AppLanguage = .vietnamese, onSave: @escaping (Int) -> Void) {
         self.port = port
         self.currentMinutes = currentMinutes
+        self.language = language
         self.onSave = onSave
         let clamped = max(0, min(1439, currentMinutes))
         _selectedHours = State(initialValue: clamped / 60)
@@ -388,11 +400,11 @@ struct PortTimerSheet: View {
                 VStack(spacing: 16) {
                     VStack(spacing: 12) {
                         HStack {
-                            Text("Thời gian tự ngắt")
+                            Text(language.text("Thời gian tự ngắt", en: "Auto Power-Off Time"))
                                 .font(.subheadline)
                                 .foregroundColor(.white.opacity(0.76))
                             Spacer()
-                            Text(CuktechCodec.formatTimerVerbose(totalMinutes))
+                            Text(CuktechCodec.formatTimerVerbose(totalMinutes, in: language))
                                 .font(.subheadline.weight(.bold).monospacedDigit())
                                 .foregroundColor(totalMinutes > 0 ? .cyan : .white.opacity(0.60))
                         }
@@ -400,7 +412,7 @@ struct PortTimerSheet: View {
                         // Dual wheel pickers: Hours (00..23) & Minutes (00..59)
                         HStack(spacing: 0) {
                             HStack(spacing: 2) {
-                                Picker("Giờ", selection: $selectedHours) {
+                                Picker(language.text("Giờ", en: "Hours"), selection: $selectedHours) {
                                     ForEach(0..<24, id: \.self) { hour in
                                         Text(String(format: "%02d", hour))
                                             .font(.title2.weight(.semibold).monospacedDigit())
@@ -412,7 +424,7 @@ struct PortTimerSheet: View {
                                 .frame(maxWidth: .infinity)
                                 .clipped()
 
-                                Text("giờ")
+                                Text(language.text("giờ", en: "h"))
                                     .font(.subheadline.weight(.semibold))
                                     .foregroundColor(.cyan)
                                     .fixedSize()
@@ -420,7 +432,7 @@ struct PortTimerSheet: View {
                             }
 
                             HStack(spacing: 2) {
-                                Picker("Phút", selection: $selectedMinutes) {
+                                Picker(language.text("Phút", en: "Minutes"), selection: $selectedMinutes) {
                                     ForEach(0..<60, id: \.self) { minute in
                                         Text(String(format: "%02d", minute))
                                             .font(.title2.weight(.semibold).monospacedDigit())
@@ -432,7 +444,7 @@ struct PortTimerSheet: View {
                                 .frame(maxWidth: .infinity)
                                 .clipped()
 
-                                Text("phút")
+                                Text(language.text("phút", en: "min"))
                                     .font(.subheadline.weight(.semibold))
                                     .foregroundColor(.cyan)
                                     .fixedSize()
@@ -477,7 +489,7 @@ struct PortTimerSheet: View {
                             Button {
                                 dismiss()
                             } label: {
-                                Text("Hủy")
+                                Text(language.text("Hủy", en: "Cancel"))
                                     .font(.subheadline.weight(.semibold))
                                     .frame(maxWidth: .infinity)
                             }
@@ -486,7 +498,7 @@ struct PortTimerSheet: View {
                             Button {
                                 onSave(totalMinutes)
                             } label: {
-                                Text("Lưu hẹn giờ")
+                                Text(language.text("Lưu hẹn giờ", en: "Save Timer"))
                                     .font(.subheadline.weight(.semibold))
                                     .frame(maxWidth: .infinity)
                             }
@@ -498,7 +510,7 @@ struct PortTimerSheet: View {
                 }
                 .padding(16)
             }
-            .navigationTitle("Hẹn giờ \(port.displayName)")
+            .navigationTitle(language.text("Hẹn giờ \(port.displayName(in: language))", en: "\(port.displayName(in: language)) Timer"))
             .navigationBarTitleDisplayMode(.inline)
         }
     }

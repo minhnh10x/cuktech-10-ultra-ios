@@ -391,6 +391,7 @@ public actor CuktechUltraClient {
     public func refresh() async throws -> ChargerState {
         _ = try await getProperties(CuktechCodec.deviceInfoReads())
         _ = try await getProperties(CuktechCodec.telemetryReads())
+        _ = try await getProperties(CuktechCodec.timerReads())
         _ = try await getProperties(CuktechCodec.settingsReads(includeV2: state.specV2Supported))
         return state
     }
@@ -398,6 +399,12 @@ public actor CuktechUltraClient {
     @discardableResult
     public func refreshTelemetry() async throws -> ChargerState {
         _ = try await getProperties(CuktechCodec.telemetryReads())
+        return state
+    }
+
+    @discardableResult
+    public func refreshTimers() async throws -> ChargerState {
+        _ = try await getProperties(CuktechCodec.timerReads())
         return state
     }
 
@@ -430,9 +437,24 @@ public actor CuktechUltraClient {
             c3: port == .c3 ? enable : (state.ports[.c3]?.delayEnabled ?? false),
             a: port == .a ? enable : (state.ports[.a]?.delayEnabled ?? false)
         )
-        _ = try await setProperties([
-            PropertyWriteReq(siid: CuktechConstants.siidCharger, piid: CuktechConstants.piidDelayDownSetting, value: .uint8(delayMask)),
-            PropertyWriteReq(siid: CuktechConstants.siidCharger, piid: port.delayPIID, value: .uint16(UInt16(minutes))),
+
+        let timeReq = PropertyWriteReq(siid: CuktechConstants.siidCharger, piid: port.delayPIID, value: .uint16(UInt16(minutes)))
+        let maskReq = PropertyWriteReq(siid: CuktechConstants.siidCharger, piid: CuktechConstants.piidDelayDownSetting, value: .uint8(delayMask))
+
+        // Send one property per SET frame in hardware-required order:
+        // when enabling, write duration BEFORE enabling mask so firmware doesn't auto-clear an empty timer.
+        if enable {
+            _ = try await setProperties([timeReq])
+            _ = try? await setProperties([maskReq])
+        } else {
+            _ = try? await setProperties([maskReq])
+            _ = try await setProperties([timeReq])
+        }
+
+        // Read back hardware timer state to keep UI strictly in sync with charger memory.
+        _ = try? await getProperties([
+            PropertyReadReq(siid: CuktechConstants.siidCharger, piid: CuktechConstants.piidDelayDownSetting),
+            PropertyReadReq(siid: CuktechConstants.siidCharger, piid: port.delayPIID),
         ])
     }
 

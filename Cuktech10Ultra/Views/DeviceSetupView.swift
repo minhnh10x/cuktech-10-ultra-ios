@@ -10,6 +10,8 @@ struct DeviceSetupView: View {
     @State private var showQRLoginSheet: Bool = false
     @State private var showClearConfirm: Bool = false
 
+    private var lang: AppLanguage { viewModel.appLanguage }
+
     var body: some View {
         NavigationStack {
             ZStack {
@@ -18,7 +20,10 @@ struct DeviceSetupView: View {
                 ScrollView(showsIndicators: false) {
                 VStack(spacing: 16) {
                     // Step 1: Xiaomi Cloud CN Token Fetcher
-                    LiquidSectionHeader(title: "Bước 1 • Lấy khóa xác thực (1 lần duy nhất)", icon: "icloud.and.arrow.down.fill")
+                    LiquidSectionHeader(
+                        title: lang.text("Bước 1 • Lấy khóa xác thực (1 lần duy nhất)", en: "Step 1 • Fetch Auth Token (One-Time)"),
+                        icon: "icloud.and.arrow.down.fill"
+                    )
                     VStack(alignment: .leading, spacing: 12) {
                         Button {
                             showQRLoginSheet = true
@@ -32,10 +37,13 @@ struct DeviceSetupView: View {
                                     .overlay(Circle().strokeBorder(Color.cyan.opacity(0.45), lineWidth: 0.9))
 
                                 VStack(alignment: .leading, spacing: 3) {
-                                    Text("Lấy BLE Token qua Xiaomi Cloud (CN)")
+                                    Text(lang.text("Lấy BLE Token qua Xiaomi Cloud (CN)", en: "Fetch BLE Token via Xiaomi Cloud (CN)"))
                                         .font(.subheadline.weight(.semibold))
                                         .foregroundColor(.white)
-                                    Text("Hỗ trợ xác nhận QR ngay trong app hoặc Tài khoản & Mật khẩu Mi Home nội địa")
+                                    Text(lang.text(
+                                        "Hỗ trợ xác nhận QR ngay trong app hoặc Tài khoản & Mật khẩu Mi Home nội địa",
+                                        en: "Supports in-app QR confirmation or Xiaomi Account & Password login"
+                                    ))
                                         .font(.caption2)
                                         .foregroundColor(.white.opacity(0.66))
                                         .multilineTextAlignment(.leading)
@@ -48,7 +56,10 @@ struct DeviceSetupView: View {
                         }
                         .buttonStyle(.plain)
 
-                        Text("Ứng dụng không lưu mật khẩu hay cookie Xiaomi. Sau khi có 12-byte BLE Token (24 ký tự hex), mọi thao tác đều chạy 100% offline qua Bluetooth.")
+                        Text(lang.text(
+                            "Ứng dụng không lưu mật khẩu hay cookie Xiaomi. Sau khi có 12-byte BLE Token (24 ký tự hex), mọi thao tác đều chạy 100% offline qua Bluetooth.",
+                            en: "The app never stores your Xiaomi password or cookies. Once the 12-byte BLE Token (24 hex chars) is saved, everything runs 100% offline over Bluetooth."
+                        ))
                             .font(.caption2)
                             .foregroundColor(.white.opacity(0.55))
                     }
@@ -56,10 +67,13 @@ struct DeviceSetupView: View {
                     .liquidGlass(cornerRadius: 24, tint: .cyan, tintOpacity: 0.10, highlighted: !viewModel.hasConfiguredToken)
 
                     // Step 2: Saved Credentials
-                    LiquidSectionHeader(title: "Bước 2 • Thông tin củ sạc (Keychain)", icon: "key.fill")
+                    LiquidSectionHeader(
+                        title: lang.text("Bước 2 • Thông tin củ sạc (Keychain)", en: "Step 2 • Charger Credentials (Keychain)"),
+                        icon: "key.fill"
+                    )
                     VStack(alignment: .leading, spacing: 14) {
                         VStack(alignment: .leading, spacing: 5) {
-                            Text("Tên hiển thị củ sạc")
+                            Text(lang.text("Tên hiển thị củ sạc", en: "Charger Display Name"))
                                 .font(.caption2)
                                 .foregroundColor(.white.opacity(0.62))
                             TextField("CUKTECH 10 Ultra", text: $nameInput)
@@ -70,7 +84,10 @@ struct DeviceSetupView: View {
                         }
 
                         VStack(alignment: .leading, spacing: 5) {
-                            Text("Địa chỉ MAC Bluetooth (không bắt buộc nếu chọn từ danh sách quét)")
+                            Text(lang.text(
+                                "Địa chỉ MAC Bluetooth (không bắt buộc nếu chọn từ danh sách quét)",
+                                en: "Bluetooth MAC Address (optional if selected from BLE scan)"
+                            ))
                                 .font(.caption2)
                                 .foregroundColor(.white.opacity(0.62))
                             TextField("AA:BB:CC:DD:EE:FF", text: $macInput)
@@ -84,11 +101,11 @@ struct DeviceSetupView: View {
 
                         VStack(alignment: .leading, spacing: 5) {
                             HStack {
-                                Text("StandardAuth BLE Token (24 ký tự hex)")
+                                Text(lang.text("StandardAuth BLE Token (24 ký tự hex)", en: "StandardAuth BLE Token (24 hex chars)"))
                                     .font(.caption2)
                                     .foregroundColor(.white.opacity(0.62))
                                 Spacer()
-                                Button(showTokenText ? "Ẩn" : "Hiện") {
+                                Button(showTokenText ? lang.text("Ẩn", en: "Hide") : lang.text("Hiện", en: "Show")) {
                                     showTokenText.toggle()
                                 }
                                 .font(.caption2.weight(.semibold))
@@ -98,7 +115,7 @@ struct DeviceSetupView: View {
                                 if showTokenText {
                                     TextField("0123456789abcdef01234567", text: $tokenInput)
                                 } else {
-                                    SecureField("Nhập 24 ký tự hex Token...", text: $tokenInput)
+                                    SecureField(lang.text("Nhập 24 ký tự hex Token...", en: "Enter 24-character hex token..."), text: $tokenInput)
                                 }
                             }
                             .font(.system(.subheadline, design: .monospaced))
@@ -140,7 +157,10 @@ struct DeviceSetupView: View {
                             HStack(spacing: 8) {
                                 Image(systemName: "checkmark.circle.fill")
                                     .foregroundColor(.green)
-                                Text("Đã kết nối BLE thành công với \(viewModel.displayChargerName)")
+                                Text(lang.text(
+                                    "Đã kết nối BLE thành công với \(viewModel.displayChargerName)",
+                                    en: "Connected via BLE to \(viewModel.displayChargerName)"
+                                ))
                                     .font(.caption.weight(.medium))
                                     .foregroundColor(.green)
                                 Spacer()
@@ -169,7 +189,7 @@ struct DeviceSetupView: View {
                                 Button {
                                     viewModel.saveCredentials(name: nameInput, mac: macInput, token: tokenInput)
                                 } label: {
-                                    Label("Lưu cấu hình", systemImage: "checkmark.shield.fill")
+                                    Label(lang.text("Lưu cấu hình", en: "Save"), systemImage: "checkmark.shield.fill")
                                         .font(.caption.weight(.semibold))
                                         .lineLimit(1)
                                         .frame(maxWidth: .infinity)
@@ -180,7 +200,7 @@ struct DeviceSetupView: View {
                                     Button {
                                         viewModel.disconnect()
                                     } label: {
-                                        Label("Ngắt kết nối", systemImage: "bolt.slash.fill")
+                                        Label(lang.text("Ngắt kết nối", en: "Disconnect"), systemImage: "bolt.slash.fill")
                                             .font(.caption.weight(.semibold))
                                             .lineLimit(1)
                                             .frame(maxWidth: .infinity)
@@ -192,7 +212,7 @@ struct DeviceSetupView: View {
                                             ProgressView()
                                                 .tint(.white)
                                                 .scaleEffect(0.8)
-                                            Text("Đang kết nối...")
+                                            Text(lang.text("Đang kết nối...", en: "Connecting..."))
                                                 .font(.caption.weight(.semibold))
                                                 .lineLimit(1)
                                         }
@@ -205,7 +225,7 @@ struct DeviceSetupView: View {
                                         viewModel.saveCredentials(name: nameInput, mac: macInput, token: tokenInput, silent: true)
                                         viewModel.connectRealDevice()
                                     } label: {
-                                        Label("Kết nối ngay", systemImage: "bolt.horizontal.fill")
+                                        Label(lang.text("Kết nối ngay", en: "Connect Now"), systemImage: "bolt.horizontal.fill")
                                             .font(.caption.weight(.semibold))
                                             .lineLimit(1)
                                             .frame(maxWidth: .infinity)
@@ -220,7 +240,10 @@ struct DeviceSetupView: View {
                     .liquidGlass(cornerRadius: 24, tint: .blue, tintOpacity: 0.08)
 
                     // Step 3: BLE Scanner
-                    LiquidSectionHeader(title: "Bước 3 • Quét thiết bị BLE 0xFE95", icon: "antenna.radiowaves.left.and.right")
+                    LiquidSectionHeader(
+                        title: lang.text("Bước 3 • Quét thiết bị BLE 0xFE95", en: "Step 3 • Scan BLE 0xFE95 Devices"),
+                        icon: "antenna.radiowaves.left.and.right"
+                    )
                     VStack(alignment: .leading, spacing: 12) {
                         Button {
                             if viewModel.isScanning {
@@ -237,7 +260,9 @@ struct DeviceSetupView: View {
                                 } else {
                                     Image(systemName: "antenna.radiowaves.left.and.right")
                                 }
-                                Text(viewModel.isScanning ? "Dừng quét Bluetooth" : "Quét củ sạc 0xFE95 xung quanh")
+                                Text(viewModel.isScanning
+                                     ? lang.text("Dừng quét Bluetooth", en: "Stop Bluetooth Scan")
+                                     : lang.text("Quét củ sạc 0xFE95 xung quanh", en: "Scan Nearby 0xFE95 Chargers"))
                                     .font(.subheadline.weight(.semibold))
                             }
                             .frame(maxWidth: .infinity)
@@ -286,7 +311,7 @@ struct DeviceSetupView: View {
                                                                 .foregroundColor(.cyan)
                                                         }
                                                         if item.isOSConnected {
-                                                            Text("OS đã nối")
+                                                            Text(lang.text("OS đã nối", en: "OS Connected"))
                                                                 .font(.system(size: 10, weight: .semibold))
                                                                 .lineLimit(1)
                                                                 .fixedSize(horizontal: true, vertical: false)
@@ -334,7 +359,10 @@ struct DeviceSetupView: View {
                             }
                         }
 
-                        Text("Lưu ý: Cuktech 10 Ultra chỉ cho phép 1 kết nối BLE tại một thời điểm. Nếu không quét thấy, hãy đóng hoàn toàn app Mi Home hoặc rút củ sạc 3 giây rồi cắm lại.")
+                        Text(lang.text(
+                            "Lưu ý: Cuktech 10 Ultra chỉ cho phép 1 kết nối BLE tại một thời điểm. Nếu không quét thấy, hãy đóng hoàn toàn app Mi Home hoặc rút củ sạc 3 giây rồi cắm lại.",
+                            en: "Note: Cuktech 10 Ultra allows only 1 active BLE connection at a time. If not found, force-quit Mi Home or unplug the charger for 3 seconds."
+                        ))
                             .font(.caption2)
                             .foregroundColor(.white.opacity(0.58))
                     }
@@ -345,7 +373,7 @@ struct DeviceSetupView: View {
                     Button {
                         showClearConfirm = true
                     } label: {
-                        Label("Xóa Token & MAC đã lưu", systemImage: "trash")
+                        Label(lang.text("Xóa Token & MAC đã lưu", en: "Clear Saved Token & MAC"), systemImage: "trash")
                             .font(.subheadline.weight(.semibold))
                             .frame(maxWidth: .infinity)
                     }
@@ -356,7 +384,7 @@ struct DeviceSetupView: View {
                 .padding(.bottom, 28)
             }
             }
-            .navigationTitle("Kết nối thiết bị")
+            .navigationTitle(lang.text("Kết nối thiết bị", en: "Device Setup"))
             .onAppear {
                 nameInput = viewModel.displayChargerName
                 macInput = viewModel.profile.mac
@@ -369,7 +397,7 @@ struct DeviceSetupView: View {
                 viewModel.stopScan()
             }
             .sheet(isPresented: $showQRLoginSheet) {
-                XiaomiQRLoginSheet { importedDevice in
+                XiaomiQRLoginSheet(language: viewModel.appLanguage) { importedDevice in
                     viewModel.importFromCloudDevice(importedDevice)
                     nameInput = viewModel.displayChargerName
                     macInput = viewModel.profile.mac
@@ -377,9 +405,9 @@ struct DeviceSetupView: View {
                     showQRLoginSheet = false
                 }
             }
-            .alert("Xóa thông tin đã lưu?", isPresented: $showClearConfirm) {
-                Button("Hủy", role: .cancel) {}
-                Button("Xóa", role: .destructive) {
+            .alert(lang.text("Xóa thông tin đã lưu?", en: "Clear Saved Credentials?"), isPresented: $showClearConfirm) {
+                Button(lang.text("Hủy", en: "Cancel"), role: .cancel) {}
+                Button(lang.text("Xóa", en: "Clear"), role: .destructive) {
                     viewModel.clearSavedCredentials()
                     nameInput = viewModel.displayChargerName
                     macInput = ""

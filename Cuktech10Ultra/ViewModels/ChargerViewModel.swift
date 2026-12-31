@@ -1,9 +1,6 @@
 import Combine
 import Foundation
 import SwiftUI
-#if canImport(UIKit)
-import UIKit
-#endif
 
 public struct PowerSample: Identifiable, Equatable, Sendable {
     public let id = UUID()
@@ -50,12 +47,9 @@ public final class ChargerViewModel: ObservableObject {
     // UI Feedback & App Preferences
     @Published public var statusToast: String?
     @Published public var isPerformingCommand: Bool = false
-    @Published public var autoPollEnabled: Bool = true
-    @Published public var keepScreenAwake: Bool {
+    @Published public var appLanguage: AppLanguage {
         didSet {
-            ChargerStorage.shared.saveKeepScreenAwake(keepScreenAwake)
-            applyScreenAwakePolicy()
-            showToast(keepScreenAwake ? "Đã bật giữ màn hình luôn sáng" : "Đã tắt giữ màn hình luôn sáng")
+            ChargerStorage.shared.saveAppLanguage(appLanguage)
         }
     }
 
@@ -69,8 +63,7 @@ public final class ChargerViewModel: ObservableObject {
     public init() {
         self.profile = ChargerStorage.shared.loadProfile()
         self.bleTokenHex = ChargerStorage.shared.loadBLEToken()
-        self.keepScreenAwake = ChargerStorage.shared.loadKeepScreenAwake()
-        applyScreenAwakePolicy()
+        self.appLanguage = ChargerStorage.shared.loadAppLanguage()
     }
 
     public var displayChargerName: String {
@@ -83,10 +76,8 @@ public final class ChargerViewModel: ObservableObject {
         return cleaned.count == 24 || cleaned.count == 32
     }
 
-    public func applyScreenAwakePolicy() {
-        #if canImport(UIKit)
-        UIApplication.shared.isIdleTimerDisabled = keepScreenAwake
-        #endif
+    private func t(_ vi: String, en: String) -> String {
+        appLanguage.text(vi, en: en)
     }
 
     // MARK: - Persistence
@@ -95,7 +86,7 @@ public final class ChargerViewModel: ObservableObject {
         let trimmed = newName.trimmingCharacters(in: .whitespacesAndNewlines)
         profile.name = trimmed.isEmpty ? "CUKTECH 10 Ultra" : trimmed
         ChargerStorage.shared.saveProfile(profile)
-        showToast("Đã đổi tên thành \(profile.name)")
+        showToast(t("Đã đổi tên thành \(profile.name)", en: "Renamed to \(profile.name)"))
     }
 
     public func saveCredentials(name: String? = nil, mac: String, token: String, peripheralUUID: String? = nil, model: String? = nil, silent: Bool = false) {
@@ -113,7 +104,7 @@ public final class ChargerViewModel: ObservableObject {
         ChargerStorage.shared.saveProfile(profile)
         ChargerStorage.shared.saveBLEToken(bleTokenHex)
         if !silent {
-            showToast("Đã lưu thông tin củ sạc vào Keychain")
+            showToast(t("Đã lưu thông tin củ sạc vào Keychain", en: "Saved charger credentials to Keychain"))
         }
     }
 
@@ -134,7 +125,7 @@ public final class ChargerViewModel: ObservableObject {
         ChargerStorage.shared.deleteBLEToken()
         profile = SavedChargerProfile()
         bleTokenHex = ""
-        showToast("Đã xóa dữ liệu đã lưu")
+        showToast(t("Đã xóa dữ liệu đã lưu", en: "Cleared saved credentials"))
     }
 
     // MARK: - BLE Scanning
@@ -173,23 +164,26 @@ public final class ChargerViewModel: ObservableObject {
         }
         ChargerStorage.shared.saveProfile(profile)
         stopScan()
-        showToast("Đã chọn \(item.name)")
+        showToast(t("Đã chọn \(item.name)", en: "Selected \(item.name)"))
     }
 
     // MARK: - Connection Lifecycle
 
     public func connectRealDevice() {
         guard hasConfiguredToken else {
-            let msg = "Vui lòng nhập hoặc lấy BLE Token (24 ký tự hex) trong tab Thiết bị trước khi kết nối."
+            let msg = t(
+                "Vui lòng nhập hoặc lấy BLE Token (24 ký tự hex) trong tab Thiết bị trước khi kết nối.",
+                en: "Please enter or fetch the BLE Token (24 hex chars) in the Device tab before connecting."
+            )
             phase = .error(msg)
-            showToast("Chưa có BLE Token hợp lệ")
+            showToast(t("Chưa có BLE Token hợp lệ", en: "Valid BLE Token required"))
             return
         }
         stopScan()
         Task {
             await disconnectInternal()
-            phase = .connecting("Đang tìm và bắt tay StandardAuth...")
-            showToast("Đang kết nối tới \(displayChargerName)...")
+            phase = .connecting(t("Đang tìm và bắt tay StandardAuth...", en: "Searching & running StandardAuth..."))
+            showToast(t("Đang kết nối tới \(displayChargerName)...", en: "Connecting to \(displayChargerName)..."))
             do {
                 let uuid = UUID(uuidString: profile.peripheralUUID)
                 let transport = CoreBluetoothTransport(
@@ -205,7 +199,7 @@ public final class ChargerViewModel: ObservableObject {
                 await attachAndConnect(newClient)
             } catch {
                 phase = .error(error.localizedDescription)
-                showToast("Kết nối thất bại")
+                showToast(t("Kết nối thất bại", en: "Connection failed"))
             }
         }
     }
@@ -214,7 +208,7 @@ public final class ChargerViewModel: ObservableObject {
         Task {
             await disconnectInternal()
             phase = .disconnected
-            showToast("Đã ngắt kết nối củ sạc")
+            showToast(t("Đã ngắt kết nối củ sạc", en: "Disconnected from charger"))
         }
     }
 
@@ -241,12 +235,12 @@ public final class ChargerViewModel: ObservableObject {
             }
             applyIncomingState(initialState)
             phase = .connected
-            showToast("Đã kết nối thành công với \(displayChargerName)")
+            showToast(t("Đã kết nối thành công với \(displayChargerName)", en: "Connected to \(displayChargerName)"))
             startBackgroundPolling()
         } catch {
             self.client = nil
             phase = .error(error.localizedDescription)
-            showToast("Không thể kết nối: \(error.localizedDescription)")
+            showToast(t("Không thể kết nối: \(error.localizedDescription)", en: "Connection error: \(error.localizedDescription)"))
         }
     }
 
@@ -257,15 +251,17 @@ public final class ChargerViewModel: ObservableObject {
             await existing.disconnect()
         }
         client = nil
-        state.connected = false
+        state = ChargerState()
+        powerHistory.removeAll()
     }
 
     private func handleUnexpectedDisconnect() {
         pollTask?.cancel()
         pollTask = nil
         client = nil
-        state.connected = false
-        phase = .error("Mất kết nối Bluetooth với củ sạc. Nhấn Kết nối lại.")
+        state = ChargerState()
+        powerHistory.removeAll()
+        phase = .error(t("Mất kết nối Bluetooth với củ sạc. Nhấn Kết nối lại.", en: "Bluetooth connection lost. Tap Connect again."))
     }
 
     private func applyIncomingState(_ updated: ChargerState) {
@@ -286,16 +282,22 @@ public final class ChargerViewModel: ObservableObject {
         }
     }
 
-    /// Adaptive background telemetry poll (keeps USB-C3 & USB-A fresh since AD1204U only auto-pushes C1/C2).
+    /// Background telemetry refresh so Port C3 & Port A stay live alongside C1/C2 auto-push,
+    /// and periodically refreshes active port countdown timers every 15 seconds.
     private func startBackgroundPolling() {
         pollTask?.cancel()
         pollTask = Task { [weak self] in
+            var tick = 0
             while !Task.isCancelled {
                 try? await Task.sleep(nanoseconds: 3_000_000_000)
                 guard !Task.isCancelled else { break }
                 guard let self else { break }
-                guard self.autoPollEnabled, self.phase.isConnected, let activeClient = self.client else { continue }
+                guard self.phase.isConnected, let activeClient = self.client else { continue }
+                tick += 1
                 _ = try? await activeClient.refreshTelemetry()
+                if tick % 5 == 0 {
+                    _ = try? await activeClient.refreshTimers()
+                }
             }
         }
     }
@@ -303,58 +305,72 @@ public final class ChargerViewModel: ObservableObject {
     // MARK: - Charger Commands
 
     public func refreshAll() {
-        runCommand(successMessage: "Đã đồng bộ dữ liệu mới nhất") { client in
+        runCommand(successMessage: t("Đã đồng bộ dữ liệu mới nhất", en: "Synced latest charger data")) { client in
             _ = try await client.refresh()
         }
     }
 
     public func setSceneMode(_ mode: SceneMode) {
-        runCommand(successMessage: "Chế độ: \(mode.title)") { client in
+        let modeTitle = mode.title(in: appLanguage)
+        runCommand(successMessage: t("Chế độ: \(modeTitle)", en: "Mode: \(modeTitle)")) { client in
             try await client.setSceneMode(mode)
         }
     }
 
     public func setPortEnabled(_ port: ChargerPort, enabled: Bool) {
-        runCommand(successMessage: "\(port.displayName): \(enabled ? "Đã bật" : "Đã tắt")") { client in
+        let portName = port.displayName(in: appLanguage)
+        let status = enabled ? t("Đã bật", en: "On") : t("Đã tắt", en: "Off")
+        runCommand(successMessage: "\(portName): \(status)") { client in
             try await client.setPortEnabled(port, enabled: enabled)
         }
     }
 
     public func setPortTimer(_ port: ChargerPort, minutes: Int) {
+        let portName = port.displayName(in: appLanguage)
         let msg = minutes == 0
-            ? "Đã tắt hẹn giờ \(port.displayName)"
-            : "Hẹn tắt \(port.displayName) sau \(CuktechCodec.formatTimerVerbose(minutes))"
+            ? t("Đã tắt hẹn giờ \(portName)", en: "Cleared timer for \(portName)")
+            : t(
+                "Hẹn tắt \(portName) sau \(CuktechCodec.formatTimerVerbose(minutes, in: .vietnamese))",
+                en: "\(portName) turns off in \(CuktechCodec.formatTimerVerbose(minutes, in: .english))"
+            )
         runCommand(successMessage: msg) { client in
             try await client.setPortTimer(port, minutes: minutes)
         }
     }
 
     public func setUSBAAlwaysOn(_ enabled: Bool) {
-        runCommand(successMessage: "Sạc dòng nhỏ Cổng A: \(enabled ? "Bật (4 giờ)" : "Tắt")") { client in
+        let msg = enabled
+            ? t("Sạc dòng nhỏ Cổng A: Bật (4 giờ)", en: "Port A Trickle Charging: On (4h)")
+            : t("Sạc dòng nhỏ Cổng A: Tắt", en: "Port A Trickle Charging: Off")
+        runCommand(successMessage: msg) { client in
             try await client.setUSBAAlwaysOn(enabled)
         }
     }
 
     public func setScreenTimeout(_ timeout: ScreenTimeout) {
-        runCommand(successMessage: "Thời gian sáng màn hình: \(timeout.title)") { client in
+        let title = timeout.title(in: appLanguage)
+        runCommand(successMessage: t("Thời gian sáng màn hình: \(title)", en: "Screen on time: \(title)")) { client in
             try await client.setScreenTimeout(timeout)
         }
     }
 
     public func setScreenLanguage(_ language: ScreenLanguage) {
-        runCommand(successMessage: "Ngôn ngữ màn hình: \(language.title)") { client in
+        let title = language.title(in: appLanguage)
+        runCommand(successMessage: t("Ngôn ngữ màn hình: \(title)", en: "Screen language: \(title)")) { client in
             try await client.setScreenLanguage(language)
         }
     }
 
     public func setScreenOffWhileIdle(_ enabled: Bool) {
-        runCommand(successMessage: "Tự tắt màn hình khi không tải: \(enabled ? "Bật" : "Tắt")") { client in
+        let status = enabled ? t("Bật", en: "On") : t("Tắt", en: "Off")
+        runCommand(successMessage: t("Tự tắt sau 5 phút không tải: \(status)", en: "Auto Screen Off: \(status)")) { client in
             try await client.setScreenOffWhileIdle(enabled)
         }
     }
 
     public func setScreenDirectionLock(_ locked: Bool) {
-        runCommand(successMessage: "Khóa xoay màn hình: \(locked ? "Bật" : "Tắt")") { client in
+        let status = locked ? t("Bật", en: "On") : t("Tắt", en: "Off")
+        runCommand(successMessage: t("Khóa xoay màn hình: \(status)", en: "Screen Lock: \(status)")) { client in
             try await client.setScreenDirectionLock(locked)
         }
     }
@@ -362,7 +378,7 @@ public final class ChargerViewModel: ObservableObject {
     public func updateProtocolV1(_ transform: @escaping (inout LegacyProtocolSwitches) -> Void) {
         var next = state.protocolV1
         transform(&next)
-        runCommand(successMessage: "Đã cập nhật giao thức sạc (v1)") { client in
+        runCommand(successMessage: t("Đã cập nhật giao thức sạc", en: "Updated fast-charge protocols")) { client in
             try await client.setProtocolSwitchesV1(next)
         }
     }
@@ -370,13 +386,13 @@ public final class ChargerViewModel: ObservableObject {
     public func updateProtocolV2(_ transform: @escaping (inout ExtendedProtocolSwitches) -> Void) {
         var next = state.protocolV2
         transform(&next)
-        runCommand(successMessage: "Đã cập nhật giao thức sạc theo cổng") { client in
+        runCommand(successMessage: t("Đã cập nhật giao thức sạc theo cổng", en: "Updated per-port protocols")) { client in
             try await client.setProtocolSwitchesV2(next)
         }
     }
 
     public func resetFactorySettings() {
-        runCommand(successMessage: "Đã khôi phục cài đặt gốc củ sạc") { client in
+        runCommand(successMessage: t("Đã khôi phục cài đặt mặc định", en: "Factory settings restored")) { client in
             try await client.resetFactorySettings()
         }
     }
@@ -385,7 +401,7 @@ public final class ChargerViewModel: ObservableObject {
         Task {
             await client?.resetSessionEnergy()
             powerHistory.removeAll()
-            showToast("Đã đặt lại bộ đếm Wh & biểu đồ")
+            showToast(t("Đã đặt lại bộ đếm Wh & biểu đồ", en: "Reset Wh counter & chart"))
         }
     }
 
@@ -394,7 +410,7 @@ public final class ChargerViewModel: ObservableObject {
         action: @escaping (CuktechUltraClient) async throws -> Void
     ) {
         guard let activeClient = client, phase.isConnected else {
-            showToast("Chưa kết nối tới củ sạc")
+            showToast(t("Chưa kết nối tới củ sạc", en: "Not connected to charger"))
             return
         }
         isPerformingCommand = true
@@ -404,7 +420,7 @@ public final class ChargerViewModel: ObservableObject {
                 try await action(activeClient)
                 self.showToast(successMessage)
             } catch {
-                self.showToast("Lỗi: \(error.localizedDescription)")
+                self.showToast(t("Lỗi: \(error.localizedDescription)", en: "Error: \(error.localizedDescription)"))
             }
         }
     }
