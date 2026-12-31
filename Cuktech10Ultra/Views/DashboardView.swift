@@ -1,4 +1,7 @@
 import SwiftUI
+#if canImport(UIKit)
+import UIKit
+#endif
 
 struct DashboardView: View {
     @ObservedObject var viewModel: ChargerViewModel
@@ -65,27 +68,6 @@ struct DashboardView: View {
                 }
             }
             .navigationTitle(viewModel.displayChargerName)
-            .toolbar {
-                ToolbarItemGroup(placement: .navigationBarTrailing) {
-                    if viewModel.phase.isConnected {
-                        Button {
-                            viewModel.refreshAll()
-                        } label: {
-                            Image(systemName: "arrow.clockwise")
-                        }
-                        .accessibilityLabel(lang.text("Đồng bộ dữ liệu", en: "Sync Data"))
-                        .disabled(viewModel.isPerformingCommand)
-
-                        Button {
-                            viewModel.resetSessionEnergy()
-                        } label: {
-                            Image(systemName: "arrow.counterclockwise")
-                        }
-                        .accessibilityLabel(lang.text("Đặt lại Wh & biểu đồ", en: "Reset Wh & Chart"))
-                        .disabled(viewModel.isPerformingCommand)
-                    }
-                }
-            }
             .sheet(item: $timerTargetPort) { port in
                 PortTimerSheet(
                     port: port,
@@ -96,7 +78,7 @@ struct DashboardView: View {
                         timerTargetPort = nil
                     }
                 )
-                .presentationDetents([.height(355)])
+                .presentationDetents([.height(430)])
                 .presentationDragIndicator(.visible)
             }
         }
@@ -185,16 +167,46 @@ struct DashboardView: View {
                 .frame(width: 88, height: 88)
             }
 
-            // Native iOS 26 .buttonStyle(.glass) / .glassProminent action button
+            // Native iOS 26 .buttonStyle(.glass) / .glassProminent action buttons
             if viewModel.phase.isConnected {
-                Button {
-                    viewModel.disconnect()
-                } label: {
-                    Label(lang.text("Ngắt kết nối BLE", en: "Disconnect BLE"), systemImage: "bolt.slash.fill")
-                        .font(.subheadline.weight(.semibold))
-                        .frame(maxWidth: .infinity)
+                VStack(spacing: 10) {
+                    Button {
+                        viewModel.disconnect()
+                    } label: {
+                        Label(lang.text("Ngắt kết nối BLE", en: "Disconnect BLE"), systemImage: "bolt.slash.fill")
+                            .font(.subheadline.weight(.semibold))
+                            .frame(maxWidth: .infinity)
+                    }
+                    .adaptiveGlassButton(tint: .red, prominent: false)
+
+                    AdaptiveGlassContainer(spacing: 10) {
+                        HStack(spacing: 10) {
+                            Button {
+                                viewModel.refreshAll()
+                            } label: {
+                                Label(lang.text("Đồng bộ dữ liệu", en: "Sync Data"), systemImage: "arrow.clockwise")
+                                    .font(.caption.weight(.semibold))
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.85)
+                                    .frame(maxWidth: .infinity)
+                            }
+                            .adaptiveGlassButton(tint: .cyan, prominent: false)
+                            .disabled(viewModel.isPerformingCommand)
+
+                            Button {
+                                viewModel.resetSessionEnergy()
+                            } label: {
+                                Label(lang.text("Đặt lại dữ liệu", en: "Reset Data"), systemImage: "arrow.counterclockwise")
+                                    .font(.caption.weight(.semibold))
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.85)
+                                    .frame(maxWidth: .infinity)
+                            }
+                            .adaptiveGlassButton(tint: .orange, prominent: false)
+                            .disabled(viewModel.isPerformingCommand)
+                        }
+                    }
                 }
-                .adaptiveGlassButton(tint: .red, prominent: false)
             } else if viewModel.phase.isBusy {
                 HStack(spacing: 10) {
                     ProgressView()
@@ -306,6 +318,33 @@ struct PortTimerSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var selectedHours: Int
     @State private var selectedMinutes: Int
+    @State private var wheelSyncID: Int = 0
+
+    private var presets: [(label: String, minutes: Int)] {
+        if language == .english {
+            return [
+                ("Off", 0),
+                ("15m", 15),
+                ("30m", 30),
+                ("1h", 60),
+                ("2h", 120),
+                ("4h", 240),
+                ("8h", 480),
+                ("12h", 720),
+            ]
+        } else {
+            return [
+                ("Tắt", 0),
+                ("15p", 15),
+                ("30p", 30),
+                ("1 giờ", 60),
+                ("2 giờ", 120),
+                ("4 giờ", 240),
+                ("8 giờ", 480),
+                ("12 giờ", 720),
+            ]
+        }
+    }
 
     init(port: ChargerPort, currentMinutes: Int, language: AppLanguage = .vietnamese, onSave: @escaping (Int) -> Void) {
         self.port = port
@@ -321,13 +360,22 @@ struct PortTimerSheet: View {
         selectedHours * 60 + selectedMinutes
     }
 
+    private func applyPreset(_ minutes: Int) {
+        selectedHours = minutes / 60
+        selectedMinutes = minutes % 60
+        wheelSyncID &+= 1
+        #if canImport(UIKit)
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        #endif
+    }
+
     var body: some View {
         NavigationStack {
             ZStack {
                 LiquidAmbientCanvas(intensity: 0.35)
 
-                VStack(spacing: 14) {
-                    VStack(spacing: 8) {
+                VStack(spacing: 12) {
+                    VStack(spacing: 10) {
                         HStack {
                             Text(language.text("Thời gian tự ngắt", en: "Auto Power-Off Time"))
                                 .font(.subheadline)
@@ -338,7 +386,7 @@ struct PortTimerSheet: View {
                                 .foregroundColor(totalMinutes > 0 ? .cyan : .white.opacity(0.60))
                         }
 
-                        // Dual wheel pickers: Hours (00..23) & Minutes (00..59)
+                        // Dual wheel pickers bounded strictly so UIPickerView never steals taps from presets below
                         HStack(spacing: 0) {
                             HStack(spacing: 2) {
                                 Picker(language.text("Giờ", en: "Hours"), selection: $selectedHours) {
@@ -380,9 +428,43 @@ struct PortTimerSheet: View {
                                     .padding(.trailing, 4)
                             }
                         }
-                        .frame(height: 150)
+                        .id("timer-wheel-\(wheelSyncID)")
+                        .frame(height: 140)
+                        .clipped()
+                        .contentShape(Rectangle())
+                        .zIndex(0)
+
+                        // Quick preset buttons (explicit hit area & higher zIndex above UIPickerView)
+                        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 4), spacing: 8) {
+                            ForEach(presets, id: \.minutes) { preset in
+                                let isSelected = totalMinutes == preset.minutes
+                                Button {
+                                    applyPreset(preset.minutes)
+                                } label: {
+                                    Text(preset.label)
+                                        .font(.caption.weight(.semibold))
+                                        .lineLimit(1)
+                                        .foregroundColor(.white)
+                                        .frame(maxWidth: .infinity)
+                                        .padding(.vertical, 9)
+                                        .background(
+                                            isSelected ? Color.cyan.opacity(0.45) : Color.white.opacity(0.10),
+                                            in: Capsule()
+                                        )
+                                        .overlay(
+                                            Capsule().strokeBorder(
+                                                isSelected ? Color.cyan.opacity(0.90) : Color.white.opacity(0.22),
+                                                lineWidth: 0.9
+                                            )
+                                        )
+                                        .contentShape(Capsule())
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                        .zIndex(10)
                     }
-                    .padding(16)
+                    .padding(14)
                     .liquidGlass(cornerRadius: 24, tint: .cyan, tintOpacity: 0.08)
 
                     AdaptiveGlassContainer(spacing: 12) {
@@ -408,8 +490,8 @@ struct PortTimerSheet: View {
                     }
                 }
                 .padding(.horizontal, 16)
-                .padding(.top, 10)
-                .padding(.bottom, 14)
+                .padding(.top, 8)
+                .padding(.bottom, 12)
             }
             .navigationTitle(language.text("Hẹn giờ \(port.displayName(in: language))", en: "\(port.displayName(in: language)) Timer"))
             .navigationBarTitleDisplayMode(.inline)

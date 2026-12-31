@@ -484,7 +484,7 @@ struct ControlView: View {
                         timerTargetPort = nil
                     }
                 )
-                .presentationDetents([.height(355)])
+                .presentationDetents([.height(430)])
                 .presentationDragIndicator(.visible)
             }
         }
