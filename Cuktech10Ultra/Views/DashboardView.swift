@@ -73,6 +73,15 @@ struct DashboardView: View {
                         } label: {
                             Image(systemName: "arrow.clockwise")
                         }
+                        .accessibilityLabel(lang.text("Đồng bộ dữ liệu", en: "Sync Data"))
+                        .disabled(viewModel.isPerformingCommand)
+
+                        Button {
+                            viewModel.resetSessionEnergy()
+                        } label: {
+                            Image(systemName: "arrow.counterclockwise")
+                        }
+                        .accessibilityLabel(lang.text("Đặt lại Wh & biểu đồ", en: "Reset Wh & Chart"))
                         .disabled(viewModel.isPerformingCommand)
                     }
                 }
