@@ -281,7 +281,22 @@ extension View {
     }
 }
 
-// MARK: - Section Header
+// MARK: - Page & Section Headers
+
+struct LiquidPageTitle: View {
+    let title: String
+
+    var body: some View {
+        Text(title)
+            .font(.system(size: 30, weight: .bold))
+            .foregroundColor(.white)
+            .lineLimit(1)
+            .minimumScaleFactor(0.72)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 2)
+            .padding(.top, 2)
+    }
+}
 
 struct LiquidSectionHeader: View {
     let title: String

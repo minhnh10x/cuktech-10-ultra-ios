@@ -20,6 +20,8 @@ struct ControlView: View {
 
                 ScrollView(showsIndicators: false) {
                     VStack(spacing: 16) {
+                        LiquidPageTitle(title: lang.text("Điều khiển củ sạc", en: "Charger Control"))
+
                         if !viewModel.phase.isConnected {
                             HStack(spacing: 10) {
                                 Image(systemName: "bolt.slash.circle.fill")
@@ -446,11 +448,11 @@ struct ControlView: View {
                         .liquidGlass(cornerRadius: 24, tint: .cyan, tintOpacity: 0.06)
                     }
                     .padding(.horizontal, 16)
-                    .padding(.top, 8)
+                    .padding(.top, 6)
                     .padding(.bottom, 28)
                 }
             }
-            .navigationTitle(lang.text("Điều khiển củ sạc", en: "Charger Control"))
+            .toolbar(.hidden, for: .navigationBar)
             .alert(lang.text("Đổi tên củ sạc", en: "Rename Charger"), isPresented: $showRenameAlert) {
                 TextField(lang.text("Nhập tên hiển thị...", en: "Enter display name..."), text: $renameDraft)
                 Button(lang.text("Hủy", en: "Cancel"), role: .cancel) {}

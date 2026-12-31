@@ -19,6 +19,8 @@ struct DeviceSetupView: View {
 
                 ScrollView(showsIndicators: false) {
                 VStack(spacing: 16) {
+                    LiquidPageTitle(title: lang.text("Kết nối thiết bị", en: "Device Setup"))
+
                     // Step 1: Xiaomi Cloud CN Token Fetcher
                     LiquidSectionHeader(
                         title: lang.text("Bước 1 • Lấy khóa xác thực (1 lần duy nhất)", en: "Step 1 • Fetch Auth Token (One-Time)"),
@@ -380,11 +382,11 @@ struct DeviceSetupView: View {
                     .adaptiveGlassButton(tint: .red, prominent: false)
                 }
                 .padding(.horizontal, 16)
-                .padding(.top, 8)
+                .padding(.top, 6)
                 .padding(.bottom, 28)
             }
             }
-            .navigationTitle(lang.text("Kết nối thiết bị", en: "Device Setup"))
+            .toolbar(.hidden, for: .navigationBar)
             .onAppear {
                 nameInput = viewModel.displayChargerName
                 macInput = viewModel.profile.mac

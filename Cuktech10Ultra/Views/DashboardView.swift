@@ -22,6 +22,8 @@ struct DashboardView: View {
 
                 ScrollView(showsIndicators: false) {
                     VStack(spacing: 16) {
+                        LiquidPageTitle(title: viewModel.displayChargerName)
+
                         heroPowerCard
 
                         if viewModel.state.connected && viewModel.state.needsWatchdogFirmwareUpdate {
@@ -63,11 +65,11 @@ struct DashboardView: View {
                         PowerChartView(samples: viewModel.powerHistory)
                     }
                     .padding(.horizontal, 16)
-                    .padding(.top, 8)
+                    .padding(.top, 6)
                     .padding(.bottom, 28)
                 }
             }
-            .navigationTitle(viewModel.displayChargerName)
+            .toolbar(.hidden, for: .navigationBar)
             .sheet(item: $timerTargetPort) { port in
                 PortTimerSheet(
                     port: port,

@@ -43,7 +43,7 @@ struct MainTabView: View {
                 .padding(.horizontal, 16)
                 .padding(.vertical, 10)
                 .liquidGlassCapsule(tint: .cyan, tintOpacity: 0.18, highlighted: true)
-                .padding(.top, 56)
+                .padding(.top, 10)
                 .padding(.horizontal, 20)
                 .transition(.move(edge: .top).combined(with: .opacity))
                 .allowsHitTesting(false)
