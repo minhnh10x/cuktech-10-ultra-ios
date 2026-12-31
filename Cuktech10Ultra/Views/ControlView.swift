@@ -484,7 +484,8 @@ struct ControlView: View {
                         timerTargetPort = nil
                     }
                 )
-                .presentationDetents([.fraction(0.68), .large])
+                .presentationDetents([.height(355)])
+                .presentationDragIndicator(.visible)
             }
         }
         .background(Color.clear)

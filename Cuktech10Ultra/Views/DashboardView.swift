@@ -4,8 +4,6 @@ struct DashboardView: View {
     @ObservedObject var viewModel: ChargerViewModel
     @Binding var selectedTab: Int
     @State private var timerTargetPort: ChargerPort?
-    @State private var showRenameAlert = false
-    @State private var renameDraft = ""
 
     private var lang: AppLanguage { viewModel.appLanguage }
 
@@ -77,60 +75,7 @@ struct DashboardView: View {
                         }
                         .disabled(viewModel.isPerformingCommand)
                     }
-
-                    Menu {
-                        Button {
-                            renameDraft = viewModel.displayChargerName
-                            showRenameAlert = true
-                        } label: {
-                            Label(lang.text("Đổi tên củ sạc", en: "Rename Charger"), systemImage: "pencil")
-                        }
-
-                        Menu {
-                            ForEach(AppLanguage.allCases) { option in
-                                Button {
-                                    viewModel.appLanguage = option
-                                } label: {
-                                    if viewModel.appLanguage == option {
-                                        Label(option.displayName, systemImage: "checkmark")
-                                    } else {
-                                        Text(option.displayName)
-                                    }
-                                }
-                            }
-                        } label: {
-                            Label(lang.text("Ngôn ngữ ứng dụng", en: "App Language"), systemImage: "globe")
-                        }
-
-                        if viewModel.phase.isConnected {
-                            Divider()
-                            Button {
-                                viewModel.resetSessionEnergy()
-                            } label: {
-                                Label(lang.text("Đặt lại Wh & biểu đồ", en: "Reset Wh & Chart"), systemImage: "arrow.counterclockwise")
-                            }
-                            Button(role: .destructive) {
-                                viewModel.disconnect()
-                            } label: {
-                                Label(lang.text("Ngắt kết nối BLE", en: "Disconnect BLE"), systemImage: "bolt.slash.fill")
-                            }
-                        }
-                    } label: {
-                        Image(systemName: "ellipsis")
-                    }
                 }
-            }
-            .alert(lang.text("Đổi tên củ sạc", en: "Rename Charger"), isPresented: $showRenameAlert) {
-                TextField(lang.text("Nhập tên hiển thị...", en: "Enter display name..."), text: $renameDraft)
-                Button(lang.text("Hủy", en: "Cancel"), role: .cancel) {}
-                Button(lang.text("Lưu", en: "Save")) {
-                    viewModel.renameCharger(renameDraft)
-                }
-            } message: {
-                Text(lang.text(
-                    "Tên này sẽ hiển thị trên thanh tiêu đề và các thông báo kết nối.",
-                    en: "This name will appear in the navigation title and connection alerts."
-                ))
             }
             .sheet(item: $timerTargetPort) { port in
                 PortTimerSheet(
@@ -142,7 +87,8 @@ struct DashboardView: View {
                         timerTargetPort = nil
                     }
                 )
-                .presentationDetents([.fraction(0.68), .large])
+                .presentationDetents([.height(355)])
+                .presentationDragIndicator(.visible)
             }
         }
     }
@@ -352,32 +298,6 @@ struct PortTimerSheet: View {
     @State private var selectedHours: Int
     @State private var selectedMinutes: Int
 
-    private var presets: [(label: String, minutes: Int)] {
-        if language == .english {
-            return [
-                ("Off", 0),
-                ("15m", 15),
-                ("30m", 30),
-                ("1h", 60),
-                ("2h", 120),
-                ("4h", 240),
-                ("8h", 480),
-                ("12h", 720),
-            ]
-        } else {
-            return [
-                ("Tắt", 0),
-                ("15p", 15),
-                ("30p", 30),
-                ("1 giờ", 60),
-                ("2 giờ", 120),
-                ("4 giờ", 240),
-                ("8 giờ", 480),
-                ("12 giờ", 720),
-            ]
-        }
-    }
-
     init(port: ChargerPort, currentMinutes: Int, language: AppLanguage = .vietnamese, onSave: @escaping (Int) -> Void) {
         self.port = port
         self.currentMinutes = currentMinutes
@@ -397,8 +317,8 @@ struct PortTimerSheet: View {
             ZStack {
                 LiquidAmbientCanvas(intensity: 0.35)
 
-                VStack(spacing: 16) {
-                    VStack(spacing: 12) {
+                VStack(spacing: 14) {
+                    VStack(spacing: 8) {
                         HStack {
                             Text(language.text("Thời gian tự ngắt", en: "Auto Power-Off Time"))
                                 .font(.subheadline)
@@ -452,34 +372,6 @@ struct PortTimerSheet: View {
                             }
                         }
                         .frame(height: 150)
-
-                        AdaptiveGlassContainer(spacing: 8) {
-                            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 4), spacing: 8) {
-                                ForEach(presets, id: \.minutes) { preset in
-                                    let isSelected = totalMinutes == preset.minutes
-                                    Button {
-                                        withAnimation(.easeInOut(duration: 0.18)) {
-                                            selectedHours = preset.minutes / 60
-                                            selectedMinutes = preset.minutes % 60
-                                        }
-                                    } label: {
-                                        Text(preset.label)
-                                            .font(.caption.weight(.semibold))
-                                            .lineLimit(1)
-                                            .frame(maxWidth: .infinity)
-                                            .padding(.vertical, 8)
-                                            .liquidGlassCapsule(
-                                                tint: isSelected ? .cyan : .white,
-                                                tintOpacity: isSelected ? 0.32 : 0.06,
-                                                highlighted: isSelected,
-                                                interactive: true
-                                            )
-                                            .foregroundColor(.white)
-                                    }
-                                    .buttonStyle(.plain)
-                                }
-                            }
-                        }
                     }
                     .padding(16)
                     .liquidGlass(cornerRadius: 24, tint: .cyan, tintOpacity: 0.08)
@@ -505,10 +397,10 @@ struct PortTimerSheet: View {
                             .adaptiveGlassButton(tint: .cyan, prominent: true)
                         }
                     }
-
-                    Spacer(minLength: 0)
                 }
-                .padding(16)
+                .padding(.horizontal, 16)
+                .padding(.top, 10)
+                .padding(.bottom, 14)
             }
             .navigationTitle(language.text("Hẹn giờ \(port.displayName(in: language))", en: "\(port.displayName(in: language)) Timer"))
             .navigationBarTitleDisplayMode(.inline)
