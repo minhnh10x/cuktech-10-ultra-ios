@@ -34,6 +34,7 @@ struct XiaomiQRLoginSheet: View {
     }
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var colorScheme
     @State private var loginMethod: LoginMethod = .qrInApp
     @State private var selectedRegion: XiaomiRegion = .cn
     @State private var onlyCuktech: Bool = true
@@ -54,6 +55,7 @@ struct XiaomiQRLoginSheet: View {
     @State private var activeTask: Task<Void, Never>?
 
     private var lang: AppLanguage { language }
+    private var theme: LiquidTheme { LiquidTheme(colorScheme: colorScheme) }
 
     private enum LoginMethod: Int, CaseIterable {
         case qrInApp = 0
@@ -80,15 +82,8 @@ struct XiaomiQRLoginSheet: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                LinearGradient(
-                    colors: [
-                        Color(red: 0.05, green: 0.09, blue: 0.16),
-                        Color(red: 0.03, green: 0.05, blue: 0.09),
-                    ],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-                .ignoresSafeArea()
+                theme.sheetBackdrop
+                    .ignoresSafeArea()
 
                 ScrollView(showsIndicators: false) {
                     VStack(spacing: 16) {
@@ -97,7 +92,7 @@ struct XiaomiQRLoginSheet: View {
                             Text(lang.text("MÁY CHỦ MI HOME", en: "MI HOME SERVER"))
                                 .font(.caption2.weight(.bold))
                                 .tracking(1.0)
-                                .foregroundColor(.white.opacity(0.62))
+                                .foregroundColor(theme.textSecondary)
 
                             Picker(lang.text("Vùng máy chủ", en: "Server Region"), selection: $selectedRegion) {
                                 ForEach(XiaomiRegion.allCases) { region in
@@ -105,22 +100,22 @@ struct XiaomiQRLoginSheet: View {
                                 }
                             }
                             .pickerStyle(.menu)
-                            .tint(.cyan)
+                            .tint(theme.accent)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(10)
-                            .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color.white.opacity(0.15), lineWidth: 0.8))
+                            .background(theme.surfaceFill, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(theme.surfaceBorder, lineWidth: 0.8))
 
                             Toggle(lang.text(
                                 "Chỉ lọc thiết bị Cuktech (njcuk.fitting.ad1204)",
                                 en: "Only show Cuktech devices (njcuk.fitting.ad1204)"
                             ), isOn: $onlyCuktech)
                                 .font(.caption)
-                                .foregroundColor(.white)
-                                .tint(.cyan)
+                                .foregroundColor(theme.textPrimary)
+                                .tint(theme.accent)
                         }
                         .padding(14)
-                        .liquidGlass(cornerRadius: 22, tint: .cyan, tintOpacity: 0.07)
+                        .liquidGlass(cornerRadius: 22, tint: theme.accent, tintOpacity: 0.07)
 
                         // Liquid Glass Segmented Switcher
                         HStack(spacing: 6) {
@@ -133,16 +128,16 @@ struct XiaomiQRLoginSheet: View {
                                 } label: {
                                     Text(method.title(in: lang))
                                         .font(.caption.weight(.semibold))
-                                        .foregroundColor(active ? .white : .white.opacity(0.62))
+                                        .foregroundColor(active ? .white : theme.textSecondary)
                                         .frame(maxWidth: .infinity)
                                         .padding(.vertical, 9)
                                         .background(
-                                            active ? Color.cyan.opacity(0.36) : Color.clear,
+                                            active ? theme.accent.opacity(theme.isDark ? 0.45 : 0.88) : Color.clear,
                                             in: Capsule()
                                         )
                                         .overlay(
                                             Capsule().strokeBorder(
-                                                active ? Color.white.opacity(0.45) : Color.clear,
+                                                active ? theme.accent : Color.clear,
                                                 lineWidth: 0.8
                                             )
                                         )
@@ -151,7 +146,7 @@ struct XiaomiQRLoginSheet: View {
                             }
                         }
                         .padding(5)
-                        .liquidGlassCapsule(tint: .cyan, tintOpacity: 0.08)
+                        .liquidGlassCapsule(tint: theme.accent, tintOpacity: 0.08)
                         .onChange(of: loginMethod) { _ in
                             activeTask?.cancel()
                             safariItem = nil
@@ -176,7 +171,7 @@ struct XiaomiQRLoginSheet: View {
                         activeTask?.cancel()
                         dismiss()
                     }
-                    .foregroundColor(.cyan)
+                    .foregroundColor(theme.accent)
                 }
             }
             .onDisappear {
@@ -198,16 +193,16 @@ struct XiaomiQRLoginSheet: View {
             VStack(spacing: 14) {
                 Image(systemName: "qrcode")
                     .font(.system(size: 50))
-                    .foregroundColor(.cyan)
+                    .foregroundColor(theme.accent)
                 Text(lang.text("Đăng nhập QR ngay trong ứng dụng", en: "In-App QR Login"))
                     .font(.headline)
-                    .foregroundColor(.white)
+                    .foregroundColor(theme.textPrimary)
                 Text(lang.text(
                     "Bấm 'Tạo mã QR' rồi bấm 'Mở xác nhận ngay trong app' (giữ kết nối sống liên tục để không bị báo QR hết hạn), hoặc dùng máy khác mở Mi Home quét mã.",
                     en: "Tap 'Generate QR Code', then tap 'Open Confirmation In-App' (keeps the session alive so the QR won't expire), or scan with Mi Home on another device."
                 ))
                     .font(.caption)
-                    .foregroundColor(.white.opacity(0.68))
+                    .foregroundColor(theme.textSecondary)
                     .multilineTextAlignment(.center)
 
                 Button {
@@ -217,10 +212,10 @@ struct XiaomiQRLoginSheet: View {
                         .font(.subheadline.weight(.semibold))
                         .frame(maxWidth: .infinity)
                 }
-                .adaptiveGlassButton(tint: .cyan, prominent: true)
+                .adaptiveGlassButton(tint: theme.accent, prominent: true)
             }
             .padding(18)
-            .liquidGlass(cornerRadius: 24, tint: .cyan, tintOpacity: 0.08)
+            .liquidGlass(cornerRadius: 24, tint: theme.accent, tintOpacity: 0.08)
 
         case .loadingQR:
             loadingCard(lang.text(
@@ -238,15 +233,18 @@ struct XiaomiQRLoginSheet: View {
                         .frame(width: 210, height: 210)
                         .padding(12)
                         .background(Color.white, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                        .shadow(color: .cyan.opacity(0.28), radius: 14)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                                .strokeBorder(theme.surfaceBorder, lineWidth: 0.8)
+                        )
                 }
 
                 HStack(spacing: 8) {
                     ProgressView()
-                        .tint(.cyan)
+                        .tint(theme.accent)
                     Text(lang.text("Kết nối xác thực đang hoạt động...", en: "Waiting for login confirmation..."))
                         .font(.subheadline.weight(.medium))
-                        .foregroundColor(.white)
+                        .foregroundColor(theme.textPrimary)
                 }
 
                 Text(lang.text(
@@ -254,7 +252,7 @@ struct XiaomiQRLoginSheet: View {
                     en: "Tap the button below to open Xiaomi confirmation IN-APP (keeps the session alive). After confirming login, this window will close automatically."
                 ))
                     .font(.caption)
-                    .foregroundColor(.white.opacity(0.68))
+                    .foregroundColor(theme.textSecondary)
                     .multilineTextAlignment(.center)
 
                 if let session = qrSession, let url = URL(string: session.loginURL) {
@@ -265,7 +263,7 @@ struct XiaomiQRLoginSheet: View {
                             .font(.subheadline.weight(.semibold))
                             .frame(maxWidth: .infinity)
                     }
-                    .adaptiveGlassButton(tint: .cyan, prominent: true)
+                    .adaptiveGlassButton(tint: theme.accent, prominent: true)
 
                     HStack(spacing: 10) {
                         Button {
@@ -285,18 +283,18 @@ struct XiaomiQRLoginSheet: View {
                                 .font(.caption.weight(.semibold))
                                 .frame(maxWidth: .infinity)
                         }
-                        .adaptiveGlassButton(tint: .white, prominent: false)
+                        .adaptiveGlassButton(tint: theme.isDark ? .white : .gray, prominent: false)
                     }
                 }
 
                 if !statusMessage.isEmpty {
                     Text(statusMessage)
                         .font(.caption2)
-                        .foregroundColor(.green)
+                        .foregroundColor(theme.greenStatus)
                 }
             }
             .padding(18)
-            .liquidGlass(cornerRadius: 24, tint: .cyan, tintOpacity: 0.09, highlighted: true)
+            .liquidGlass(cornerRadius: 24, tint: theme.accent, tintOpacity: 0.09, highlighted: true)
 
         case .fetchingDevices, .loggingInPassword:
             loadingCard(lang.text(
@@ -323,36 +321,38 @@ struct XiaomiQRLoginSheet: View {
             VStack(alignment: .leading, spacing: 14) {
                 Text(lang.text("Đăng nhập trực tiếp Tài khoản Xiaomi", en: "Direct Xiaomi Account Login"))
                     .font(.headline)
-                    .foregroundColor(.white)
+                    .foregroundColor(theme.textPrimary)
                 Text(lang.text(
                     "Mật khẩu chỉ gửi trực tiếp tới máy chủ account.xiaomi.com (dạng mã băm MD5) để lấy BLE Token một lần duy nhất và không bao giờ lưu lại trên máy.",
                     en: "Your password is sent directly to account.xiaomi.com (MD5 hashed) once to retrieve the BLE Token and is never stored on device."
                 ))
                     .font(.caption)
-                    .foregroundColor(.white.opacity(0.68))
+                    .foregroundColor(theme.textSecondary)
 
                 VStack(alignment: .leading, spacing: 6) {
                     Text(lang.text("Email / Số điện thoại (+84...) / Mi ID", en: "Email / Phone (+...) / Mi ID"))
                         .font(.caption2)
-                        .foregroundColor(.white.opacity(0.62))
+                        .foregroundColor(theme.textSecondary)
                     TextField(lang.text("Nhập tài khoản Xiaomi...", en: "Enter Xiaomi account..."), text: $usernameInput)
+                        .foregroundColor(theme.textPrimary)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                         .padding(12)
-                        .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color.white.opacity(0.16), lineWidth: 0.8))
+                        .background(theme.surfaceFill, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(theme.surfaceBorder, lineWidth: 0.8))
                 }
 
                 VStack(alignment: .leading, spacing: 6) {
                     Text(lang.text("Mật khẩu", en: "Password"))
                         .font(.caption2)
-                        .foregroundColor(.white.opacity(0.62))
+                        .foregroundColor(theme.textSecondary)
                     SecureField(lang.text("Nhập mật khẩu...", en: "Enter password..."), text: $passwordInput)
+                        .foregroundColor(theme.textPrimary)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                         .padding(12)
-                        .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color.white.opacity(0.16), lineWidth: 0.8))
+                        .background(theme.surfaceFill, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(theme.surfaceBorder, lineWidth: 0.8))
                 }
 
                 Button {
@@ -362,7 +362,7 @@ struct XiaomiQRLoginSheet: View {
                         .font(.subheadline.weight(.semibold))
                         .frame(maxWidth: .infinity)
                 }
-                .adaptiveGlassButton(tint: .cyan, prominent: true)
+                .adaptiveGlassButton(tint: theme.accent, prominent: true)
                 .disabled(usernameInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || passwordInput.isEmpty)
             }
             .padding(18)
@@ -396,30 +396,30 @@ struct XiaomiQRLoginSheet: View {
         VStack(alignment: .leading, spacing: 12) {
             Text(lang.text("Chọn củ sạc để nhập BLE Token:", en: "Select charger to import BLE Token:"))
                 .font(.subheadline.weight(.semibold))
-                .foregroundColor(.white)
+                .foregroundColor(theme.textPrimary)
 
             if devices.isEmpty {
                 VStack(spacing: 10) {
                     Image(systemName: "magnifyingglass")
                         .font(.title2)
-                        .foregroundColor(.orange)
+                        .foregroundColor(theme.orangeStatus)
                     Text(lang.text(
                         "Không tìm thấy Cuktech 10 Ultra trên vùng \(selectedRegion.rawValue.uppercased()).",
                         en: "No Cuktech 10 Ultra found in region \(selectedRegion.rawValue.uppercased())."
                     ))
                         .font(.subheadline.weight(.medium))
-                        .foregroundColor(.white)
+                        .foregroundColor(theme.textPrimary)
                     Text(lang.text(
                         "Kiểm tra lại bạn đã chọn đúng vùng Trung Quốc (CN) và đã thêm củ sạc trong app Mi Home chưa, hoặc tắt bộ lọc 'Chỉ lọc thiết bị Cuktech'.",
                         en: "Verify you selected China (CN) and paired the charger in Mi Home, or disable the Cuktech-only filter."
                     ))
                         .font(.caption)
-                        .foregroundColor(.white.opacity(0.68))
+                        .foregroundColor(theme.textSecondary)
                         .multilineTextAlignment(.center)
                     Button(lang.text("Thử lại", en: "Try Again")) {
                         phase = .idle
                     }
-                    .adaptiveGlassButton(tint: .cyan, prominent: false)
+                    .adaptiveGlassButton(tint: theme.accent, prominent: false)
                 }
                 .frame(maxWidth: .infinity)
                 .padding(18)
@@ -432,31 +432,30 @@ struct XiaomiQRLoginSheet: View {
                         HStack(spacing: 12) {
                             Image(systemName: dev.isCuktech10Ultra ? "bolt.batteryblock.fill" : "cpu")
                                 .font(.title2)
-                                .foregroundColor(.cyan)
+                                .foregroundColor(theme.accent)
                                 .frame(width: 40, height: 40)
-                                .background(Color.cyan.opacity(0.18), in: Circle())
+                                .background(theme.accent.opacity(theme.isDark ? 0.18 : 0.12), in: Circle())
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(dev.name)
                                     .font(.subheadline.weight(.semibold))
-                                    .foregroundColor(.white)
+                                    .foregroundColor(theme.textPrimary)
                                 Text("\(dev.model) • MAC: \(dev.mac)")
                                     .font(.caption2.monospaced())
-                                    .foregroundColor(.white.opacity(0.62))
+                                    .foregroundColor(theme.textSecondary)
                                 Text("Token: \(dev.bestBLEToken.prefix(8))•••••••• (\(dev.bestBLEToken.count) hex)")
                                     .font(.caption2.monospaced())
-                                    .foregroundColor(.green)
+                                    .foregroundColor(theme.greenStatus)
                             }
                             Spacer()
                             Text(lang.text("Chọn", en: "Select"))
                                 .font(.caption.weight(.bold))
                                 .padding(.horizontal, 12)
                                 .padding(.vertical, 6)
-                                .background(Color.cyan.opacity(0.35), in: Capsule())
-                                .overlay(Capsule().strokeBorder(Color.white.opacity(0.45), lineWidth: 0.8))
+                                .background(theme.accent.opacity(theme.isDark ? 0.45 : 0.88), in: Capsule())
                                 .foregroundColor(.white)
                         }
                         .padding(14)
-                        .liquidGlass(cornerRadius: 20, tint: .cyan, tintOpacity: 0.10, highlighted: dev.isCuktech10Ultra)
+                        .liquidGlass(cornerRadius: 20, tint: theme.accent, tintOpacity: 0.10, highlighted: dev.isCuktech10Ultra)
                     }
                     .buttonStyle(.plain)
                 }
@@ -467,29 +466,29 @@ struct XiaomiQRLoginSheet: View {
     private func loadingCard(_ text: String) -> some View {
         VStack(spacing: 12) {
             ProgressView()
-                .tint(.cyan)
+                .tint(theme.accent)
                 .scaleEffect(1.2)
             Text(text)
                 .font(.caption)
-                .foregroundColor(.white.opacity(0.75))
+                .foregroundColor(theme.textSecondary)
                 .multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity)
         .padding(30)
-        .liquidGlass(cornerRadius: 22, tint: .cyan, tintOpacity: 0.08)
+        .liquidGlass(cornerRadius: 22, tint: theme.accent, tintOpacity: 0.08)
     }
 
     private func errorCard(_ msg: String, onRetry: @escaping () -> Void) -> some View {
         VStack(spacing: 12) {
             Image(systemName: "exclamationmark.triangle.fill")
                 .font(.largeTitle)
-                .foregroundColor(.red)
+                .foregroundColor(theme.redStatus)
             Text(msg)
                 .font(.caption)
-                .foregroundColor(.white)
+                .foregroundColor(theme.textPrimary)
                 .multilineTextAlignment(.center)
             Button(lang.text("Thử lại", en: "Try Again"), action: onRetry)
-                .adaptiveGlassButton(tint: .cyan, prominent: true)
+                .adaptiveGlassButton(tint: theme.accent, prominent: true)
         }
         .frame(maxWidth: .infinity)
         .padding(20)

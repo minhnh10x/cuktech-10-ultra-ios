@@ -1,12 +1,15 @@
 import SwiftUI
 
 struct MainTabView: View {
+    @Environment(\.colorScheme) private var colorScheme
     @ObservedObject var viewModel: ChargerViewModel
     @State private var selectedTab: Int = 0
 
     private var lang: AppLanguage { viewModel.appLanguage }
 
     var body: some View {
+        let theme = LiquidTheme(colorScheme: colorScheme)
+
         // On iOS 26+ compiled with Xcode 26 SDK, standard SwiftUI TabView renders Apple's
         // native floating Liquid Glass tab bar with real optical refraction and fluid lens morphing.
         TabView(selection: $selectedTab) {
@@ -34,15 +37,15 @@ struct MainTabView: View {
                 HStack(spacing: 8) {
                     Image(systemName: "sparkles")
                         .font(.caption.weight(.semibold))
-                        .foregroundColor(.cyan)
+                        .foregroundColor(theme.accent)
                     Text(toast)
                         .font(.subheadline.weight(.medium))
-                        .foregroundColor(.white)
+                        .foregroundColor(theme.textPrimary)
                         .lineLimit(1)
                 }
                 .padding(.horizontal, 16)
                 .padding(.vertical, 10)
-                .liquidGlassCapsule(tint: .cyan, tintOpacity: 0.18, highlighted: true)
+                .liquidGlassCapsule(tint: theme.accent, tintOpacity: 0.18, highlighted: true)
                 .padding(.top, 10)
                 .padding(.horizontal, 20)
                 .transition(.move(edge: .top).combined(with: .opacity))

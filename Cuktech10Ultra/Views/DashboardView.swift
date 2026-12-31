@@ -4,11 +4,13 @@ import UIKit
 #endif
 
 struct DashboardView: View {
+    @Environment(\.colorScheme) private var colorScheme
     @ObservedObject var viewModel: ChargerViewModel
     @Binding var selectedTab: Int
     @State private var timerTargetPort: ChargerPort?
 
     private var lang: AppLanguage { viewModel.appLanguage }
+    private var theme: LiquidTheme { LiquidTheme(colorScheme: colorScheme) }
 
     private let columns = [
         GridItem(.flexible(), spacing: 12),
@@ -97,41 +99,35 @@ struct DashboardView: View {
                     Text(lang.text("TỔNG CÔNG SUẤT ĐẦU RA", en: "TOTAL OUTPUT POWER"))
                         .font(.caption2.weight(.bold))
                         .tracking(1.3)
-                        .foregroundColor(.white.opacity(0.62))
+                        .foregroundColor(theme.textSecondary)
 
                     HStack(alignment: .firstTextBaseline, spacing: 5) {
                         Text(CuktechCodec.formatMetric(total, decimals: 1))
                             .font(.system(size: 50, weight: .heavy, design: .rounded))
                             .monospacedDigit()
-                            .foregroundStyle(
-                                LinearGradient(
-                                    colors: [.white, Color.cyan.opacity(0.88)],
-                                    startPoint: .top,
-                                    endPoint: .bottom
-                                )
-                            )
+                            .foregroundStyle(theme.heroPowerGradient)
                         Text("/ 120 W")
                             .font(.title3.weight(.semibold))
-                            .foregroundColor(.white.opacity(0.55))
+                            .foregroundColor(theme.textMuted)
                     }
 
                     HStack(spacing: 8) {
                         Label(viewModel.state.sceneMode.title(in: lang), systemImage: viewModel.state.sceneMode.symbolName)
                             .font(.caption2.weight(.semibold))
-                            .foregroundColor(.cyan)
+                            .foregroundColor(theme.accent)
                             .lineLimit(1)
                             .padding(.horizontal, 9)
                             .padding(.vertical, 4)
-                            .background(Color.cyan.opacity(0.18), in: Capsule())
+                            .background(theme.accent.opacity(theme.isDark ? 0.18 : 0.12), in: Capsule())
 
                         if !viewModel.state.firmwareRevision.isEmpty {
                             Text("FW \(viewModel.state.firmwareRevision)")
                                 .font(.caption2.monospaced())
-                                .foregroundColor(.white.opacity(0.72))
+                                .foregroundColor(theme.textSecondary)
                                 .lineLimit(1)
                                 .padding(.horizontal, 8)
                                 .padding(.vertical, 4)
-                                .background(Color.white.opacity(0.08), in: Capsule())
+                                .background(theme.surfaceFill, in: Capsule())
                         }
                     }
                 }
@@ -140,14 +136,14 @@ struct DashboardView: View {
 
                 ZStack {
                     Circle()
-                        .fill(Color.white.opacity(0.04))
+                        .fill(theme.surfaceSubtle)
                     Circle()
-                        .stroke(Color.white.opacity(0.10), lineWidth: 10)
+                        .stroke(theme.divider, lineWidth: 10)
                     Circle()
                         .trim(from: 0, to: progress)
                         .stroke(
                             AngularGradient(
-                                colors: [Color.cyan, Color.blue, Color.mint, Color.cyan],
+                                colors: [theme.accent, Color.blue, theme.portColor(.c2), theme.accent],
                                 center: .center
                             ),
                             style: StrokeStyle(lineWidth: 10, lineCap: .round)
@@ -158,10 +154,10 @@ struct DashboardView: View {
                     VStack(spacing: 2) {
                         Text("\(Int((progress * 100).rounded()))%")
                             .font(.headline.weight(.bold).monospacedDigit())
-                            .foregroundColor(.white)
+                            .foregroundColor(theme.textPrimary)
                         Text("\(CuktechCodec.formatMetric(viewModel.state.totalSessionEnergyWh, decimals: 2)) Wh")
                             .font(.caption2.monospacedDigit())
-                            .foregroundColor(.white.opacity(0.65))
+                            .foregroundColor(theme.textSecondary)
                     }
                 }
                 .frame(width: 88, height: 88)
@@ -181,11 +177,11 @@ struct DashboardView: View {
                     HStack(spacing: 8) {
                         ProgressView()
                             .controlSize(.small)
-                            .tint(.cyan)
+                            .tint(theme.accent)
                         if case .connecting(let msg) = viewModel.phase {
                             Text(msg)
                                 .font(.caption.weight(.medium))
-                                .foregroundColor(.white.opacity(0.85))
+                                .foregroundColor(theme.textPrimary.opacity(0.88))
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.85)
                         }
@@ -193,7 +189,7 @@ struct DashboardView: View {
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 10)
                     .padding(.horizontal, 14)
-                    .liquidGlassCapsule(tint: .cyan, tintOpacity: 0.14)
+                    .liquidGlassCapsule(tint: theme.accent, tintOpacity: 0.14)
 
                     Button {
                         viewModel.cancelConnection()
@@ -221,27 +217,29 @@ struct DashboardView: View {
                     .font(.subheadline.weight(.semibold))
                     .frame(maxWidth: .infinity)
                 }
-                .adaptiveGlassButton(tint: .cyan, prominent: true)
+                .adaptiveGlassButton(tint: theme.accent, prominent: true)
             }
         }
         .padding(18)
-        .liquidGlass(cornerRadius: 28, tint: .cyan, tintOpacity: 0.10, highlighted: viewModel.phase.isConnected)
+        .liquidGlass(cornerRadius: 28, tint: theme.accent, tintOpacity: 0.10, highlighted: viewModel.phase.isConnected)
     }
 
     private var trickleChargingCard: some View {
         let isOn = viewModel.state.usbAAlwaysOn
+        let portAColor = theme.portColor(.a)
+
         return HStack(spacing: 12) {
             Image(systemName: "drop.fill")
                 .font(.system(size: 16, weight: .semibold))
-                .foregroundColor(isOn ? ChargerPort.a.accentColor : .white.opacity(0.60))
+                .foregroundColor(isOn ? portAColor : theme.textSecondary)
                 .frame(width: 38, height: 38)
                 .background(
-                    isOn ? ChargerPort.a.accentColor.opacity(0.22) : Color.white.opacity(0.07),
+                    isOn ? portAColor.opacity(theme.isDark ? 0.22 : 0.14) : theme.surfaceFill,
                     in: Circle()
                 )
                 .overlay(
                     Circle().strokeBorder(
-                        isOn ? ChargerPort.a.accentColor.opacity(0.45) : Color.white.opacity(0.14),
+                        isOn ? portAColor.opacity(0.45) : theme.surfaceBorder,
                         lineWidth: 0.8
                     )
                 )
@@ -250,20 +248,20 @@ struct DashboardView: View {
                 HStack(spacing: 6) {
                     Text(lang.text("Sạc nhỏ giọt", en: "Trickle Charging"))
                         .font(.subheadline.weight(.semibold))
-                        .foregroundColor(.white)
+                        .foregroundColor(theme.textPrimary)
                     Text(ChargerPort.a.displayName(in: lang))
                         .font(.system(size: 10, weight: .bold))
-                        .foregroundColor(ChargerPort.a.accentColor)
+                        .foregroundColor(portAColor)
                         .padding(.horizontal, 7)
                         .padding(.vertical, 2)
-                        .background(ChargerPort.a.accentColor.opacity(0.18), in: Capsule())
+                        .background(portAColor.opacity(theme.isDark ? 0.18 : 0.13), in: Capsule())
                 }
                 Text(lang.text(
                     "Duy trì nguồn 4 giờ cho tai nghe, đồng hồ thông minh",
                     en: "Keep Port A active for 4 hours for earbuds & watches"
                 ))
                     .font(.caption2)
-                    .foregroundColor(.white.opacity(0.64))
+                    .foregroundColor(theme.textSecondary)
                     .lineLimit(2)
             }
 
@@ -274,14 +272,14 @@ struct DashboardView: View {
                 set: { viewModel.setUSBAAlwaysOn($0) }
             ))
             .labelsHidden()
-            .tint(ChargerPort.a.accentColor)
+            .tint(portAColor)
             .disabled(!viewModel.phase.isConnected || viewModel.isPerformingCommand)
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 12)
         .liquidGlass(
             cornerRadius: 22,
-            tint: ChargerPort.a.accentColor,
+            tint: portAColor,
             tintOpacity: isOn ? 0.14 : 0.06,
             highlighted: isOn
         )
@@ -290,7 +288,7 @@ struct DashboardView: View {
     private var firmwareSafetyBanner: some View {
         HStack(alignment: .top, spacing: 10) {
             Image(systemName: "exclamationmark.triangle.fill")
-                .foregroundColor(.orange)
+                .foregroundColor(theme.orangeStatus)
                 .font(.title3)
             VStack(alignment: .leading, spacing: 4) {
                 Text(lang.text(
@@ -298,13 +296,13 @@ struct DashboardView: View {
                     en: "Firmware Update Recommended (current: \(viewModel.state.firmwareRevision))"
                 ))
                     .font(.caption.weight(.bold))
-                    .foregroundColor(.orange)
+                    .foregroundColor(theme.orangeStatus)
                 Text(lang.text(
                     "Bản firmware từ 2.1.2_0079 trở lên khắc phục lỗi treo chip giao thức gây xuất áp cao bất thường. Hãy ngắt BLE ở đây và cập nhật OTA trong app Mi Home (vùng Trung Quốc).",
                     en: "Firmware 2.1.2_0079+ fixes a protocol-chip watchdog bug. Disconnect BLE here and update OTA in the Mi Home app (China region)."
                 ))
                     .font(.caption2)
-                    .foregroundColor(.white.opacity(0.78))
+                    .foregroundColor(theme.textSecondary)
             }
         }
         .padding(14)
@@ -314,10 +312,10 @@ struct DashboardView: View {
     private func errorBanner(_ message: String) -> some View {
         HStack(alignment: .top, spacing: 10) {
             Image(systemName: "xmark.octagon.fill")
-                .foregroundColor(.red)
+                .foregroundColor(theme.redStatus)
             Text(message)
                 .font(.caption)
-                .foregroundColor(.white)
+                .foregroundColor(theme.textPrimary)
             Spacer()
         }
         .padding(14)
@@ -328,13 +326,13 @@ struct DashboardView: View {
         VStack(alignment: .leading, spacing: 10) {
             Label(lang.text("Kết nối lần đầu với củ sạc nội địa", en: "First-Time Charger Setup"), systemImage: "sparkles")
                 .font(.subheadline.weight(.semibold))
-                .foregroundColor(.white)
+                .foregroundColor(theme.textPrimary)
             Text(lang.text(
                 "Vào tab Thiết bị để lấy 12-byte BLE Token từ tài khoản Mi Home (vùng Trung Quốc CN) một lần duy nhất. Sau khi lưu, ứng dụng kết nối 100% offline qua Bluetooth.",
                 en: "Go to the Device tab to fetch your 12-byte BLE Token from Xiaomi Cloud (China region) once. Once saved, the app connects 100% offline over Bluetooth."
             ))
                 .font(.caption)
-                .foregroundColor(.white.opacity(0.74))
+                .foregroundColor(theme.textSecondary)
 
             Button {
                 selectedTab = 2
@@ -343,7 +341,7 @@ struct DashboardView: View {
                     .font(.caption.weight(.semibold))
                     .frame(maxWidth: .infinity)
             }
-            .adaptiveGlassButton(tint: .cyan, prominent: false)
+            .adaptiveGlassButton(tint: theme.accent, prominent: false)
         }
         .padding(16)
         .liquidGlass(cornerRadius: 22, tint: .blue, tintOpacity: 0.10)
@@ -353,6 +351,8 @@ struct DashboardView: View {
 // MARK: - Port Timer Picker Sheet (Lightweight, 120fps presentation without NavigationStack)
 
 struct PortTimerSheet: View {
+    @Environment(\.colorScheme) private var colorScheme
+
     let port: ChargerPort
     let currentMinutes: Int
     let language: AppLanguage
@@ -365,6 +365,8 @@ struct PortTimerSheet: View {
 
     private static let hourLabels: [String] = (0..<24).map { String(format: "%02d", $0) }
     private static let minuteLabels: [String] = (0..<60).map { String(format: "%02d", $0) }
+
+    private var theme: LiquidTheme { LiquidTheme(colorScheme: colorScheme) }
 
     private var presets: [(label: String, minutes: Int)] {
         if language == .english {
@@ -416,37 +418,32 @@ struct PortTimerSheet: View {
     }
 
     var body: some View {
-        ZStack {
-            LinearGradient(
-                colors: [
-                    Color(red: 0.05, green: 0.09, blue: 0.16),
-                    Color(red: 0.02, green: 0.04, blue: 0.08),
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            .ignoresSafeArea()
+        let portColor = theme.portColor(port)
+
+        return ZStack {
+            theme.sheetBackdrop
+                .ignoresSafeArea()
 
             VStack(spacing: 14) {
                 // Lightweight custom header (avoids NavigationStack presentation lag)
                 HStack(spacing: 8) {
                     Circle()
-                        .fill(port.accentColor)
+                        .fill(portColor)
                         .frame(width: 9, height: 9)
                     Text(language.text(
                         "Hẹn giờ \(port.displayName(in: language))",
                         en: "\(port.displayName(in: language)) Timer"
                     ))
                         .font(.headline.weight(.bold))
-                        .foregroundColor(.white)
+                        .foregroundColor(theme.textPrimary)
                     Spacer()
                     Text(CuktechCodec.formatTimerVerbose(totalMinutes, in: language))
                         .font(.caption.weight(.bold).monospacedDigit())
-                        .foregroundColor(totalMinutes > 0 ? port.accentColor : .white.opacity(0.60))
+                        .foregroundColor(totalMinutes > 0 ? portColor : theme.textSecondary)
                         .padding(.horizontal, 10)
                         .padding(.vertical, 5)
                         .background(
-                            totalMinutes > 0 ? port.accentColor.opacity(0.18) : Color.white.opacity(0.08),
+                            totalMinutes > 0 ? portColor.opacity(theme.isDark ? 0.18 : 0.13) : theme.surfaceFill,
                             in: Capsule()
                         )
                 }
@@ -460,7 +457,7 @@ struct PortTimerSheet: View {
                                 ForEach(0..<24, id: \.self) { hour in
                                     Text(Self.hourLabels[hour])
                                         .font(.title2.weight(.semibold).monospacedDigit())
-                                        .foregroundColor(.white)
+                                        .foregroundColor(theme.textPrimary)
                                         .tag(hour)
                                 }
                             }
@@ -470,7 +467,7 @@ struct PortTimerSheet: View {
 
                             Text(language.text("giờ", en: "h"))
                                 .font(.subheadline.weight(.semibold))
-                                .foregroundColor(.cyan)
+                                .foregroundColor(theme.accent)
                                 .fixedSize()
                                 .padding(.trailing, 8)
                         }
@@ -480,7 +477,7 @@ struct PortTimerSheet: View {
                                 ForEach(0..<60, id: \.self) { minute in
                                     Text(Self.minuteLabels[minute])
                                         .font(.title2.weight(.semibold).monospacedDigit())
-                                        .foregroundColor(.white)
+                                        .foregroundColor(theme.textPrimary)
                                         .tag(minute)
                                 }
                             }
@@ -490,7 +487,7 @@ struct PortTimerSheet: View {
 
                             Text(language.text("phút", en: "min"))
                                 .font(.subheadline.weight(.semibold))
-                                .foregroundColor(.cyan)
+                                .foregroundColor(theme.accent)
                                 .fixedSize()
                                 .padding(.trailing, 4)
                         }
@@ -511,16 +508,18 @@ struct PortTimerSheet: View {
                                 Text(preset.label)
                                     .font(.caption.weight(.semibold))
                                     .lineLimit(1)
-                                    .foregroundColor(.white)
+                                    .foregroundColor(isSelected ? .white : theme.textPrimary)
                                     .frame(maxWidth: .infinity)
                                     .padding(.vertical, 9)
                                     .background(
-                                        isSelected ? Color.cyan.opacity(0.45) : Color.white.opacity(0.10),
+                                        isSelected
+                                            ? theme.accent.opacity(theme.isDark ? 0.50 : 0.88)
+                                            : theme.surfaceFill,
                                         in: Capsule()
                                     )
                                     .overlay(
                                         Capsule().strokeBorder(
-                                            isSelected ? Color.cyan.opacity(0.90) : Color.white.opacity(0.22),
+                                            isSelected ? theme.accent : theme.surfaceBorder,
                                             lineWidth: 0.9
                                         )
                                     )
@@ -532,7 +531,7 @@ struct PortTimerSheet: View {
                     .zIndex(10)
                 }
                 .padding(14)
-                .liquidGlass(cornerRadius: 24, tint: .cyan, tintOpacity: 0.08)
+                .liquidGlass(cornerRadius: 24, tint: theme.accent, tintOpacity: 0.08)
 
                 AdaptiveGlassContainer(spacing: 12) {
                     HStack(spacing: 12) {
@@ -543,7 +542,7 @@ struct PortTimerSheet: View {
                                 .font(.subheadline.weight(.semibold))
                                 .frame(maxWidth: .infinity)
                         }
-                        .adaptiveGlassButton(tint: .white, prominent: false)
+                        .adaptiveGlassButton(tint: theme.isDark ? .white : .gray, prominent: false)
 
                         Button {
                             onSave(totalMinutes)
@@ -552,7 +551,7 @@ struct PortTimerSheet: View {
                                 .font(.subheadline.weight(.semibold))
                                 .frame(maxWidth: .infinity)
                         }
-                        .adaptiveGlassButton(tint: .cyan, prominent: true)
+                        .adaptiveGlassButton(tint: theme.accent, prominent: true)
                     }
                 }
             }

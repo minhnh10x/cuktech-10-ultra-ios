@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct DeviceSetupView: View {
+    @Environment(\.colorScheme) private var colorScheme
     @ObservedObject var viewModel: ChargerViewModel
 
     @State private var nameInput: String = ""
@@ -11,6 +12,7 @@ struct DeviceSetupView: View {
     @State private var showClearConfirm: Bool = false
 
     private var lang: AppLanguage { viewModel.appLanguage }
+    private var theme: LiquidTheme { LiquidTheme(colorScheme: colorScheme) }
 
     var body: some View {
         ZStack {
@@ -32,27 +34,27 @@ struct DeviceSetupView: View {
                             HStack(spacing: 14) {
                                 Image(systemName: "qrcode.viewfinder")
                                     .font(.title2)
-                                    .foregroundColor(.cyan)
+                                    .foregroundColor(theme.accent)
                                     .frame(width: 44, height: 44)
-                                    .background(Color.cyan.opacity(0.18), in: Circle())
-                                    .overlay(Circle().strokeBorder(Color.cyan.opacity(0.45), lineWidth: 0.9))
+                                    .background(theme.accent.opacity(theme.isDark ? 0.18 : 0.12), in: Circle())
+                                    .overlay(Circle().strokeBorder(theme.accent.opacity(0.45), lineWidth: 0.9))
 
                                 VStack(alignment: .leading, spacing: 3) {
                                     Text(lang.text("Lấy BLE Token qua Xiaomi Cloud (CN)", en: "Fetch BLE Token via Xiaomi Cloud (CN)"))
                                         .font(.subheadline.weight(.semibold))
-                                        .foregroundColor(.white)
+                                        .foregroundColor(theme.textPrimary)
                                     Text(lang.text(
                                         "Hỗ trợ xác nhận QR ngay trong app hoặc Tài khoản & Mật khẩu Mi Home nội địa",
                                         en: "Supports in-app QR confirmation or Xiaomi Account & Password login"
                                     ))
                                         .font(.caption2)
-                                        .foregroundColor(.white.opacity(0.66))
+                                        .foregroundColor(theme.textSecondary)
                                         .multilineTextAlignment(.leading)
                                 }
                                 Spacer()
                                 Image(systemName: "chevron.right")
                                     .font(.caption.weight(.bold))
-                                    .foregroundColor(.white.opacity(0.55))
+                                    .foregroundColor(theme.textMuted)
                             }
                         }
                         .buttonStyle(.plain)
@@ -62,12 +64,12 @@ struct DeviceSetupView: View {
                             en: "The app never stores your Xiaomi password or cookies. Once the 12-byte BLE Token (24 hex chars) is saved, everything runs 100% offline over Bluetooth."
                         ))
                             .font(.caption2)
-                            .foregroundColor(.white.opacity(0.55))
+                            .foregroundColor(theme.textMuted)
                     }
                     .padding(16)
-                    .liquidGlass(cornerRadius: 24, tint: .cyan, tintOpacity: 0.10, highlighted: !viewModel.hasConfiguredToken)
+                    .liquidGlass(cornerRadius: 24, tint: theme.accent, tintOpacity: 0.10, highlighted: !viewModel.hasConfiguredToken)
 
-                    // Step 2: Saved Credentials
+                    // Step 2: Saved Credentials & Auto-Connect Option
                     LiquidSectionHeader(
                         title: lang.text("Bước 2 • Thông tin củ sạc (Keychain)", en: "Step 2 • Charger Credentials (Keychain)"),
                         icon: "key.fill"
@@ -76,12 +78,13 @@ struct DeviceSetupView: View {
                         VStack(alignment: .leading, spacing: 5) {
                             Text(lang.text("Tên hiển thị củ sạc", en: "Charger Display Name"))
                                 .font(.caption2)
-                                .foregroundColor(.white.opacity(0.62))
+                                .foregroundColor(theme.textSecondary)
                             TextField("CUKTECH 10 Ultra", text: $nameInput)
                                 .font(.subheadline)
+                                .foregroundColor(theme.textPrimary)
                                 .padding(12)
-                                .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color.white.opacity(0.16), lineWidth: 0.8))
+                                .background(theme.surfaceFill, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(theme.surfaceBorder, lineWidth: 0.8))
                         }
 
                         VStack(alignment: .leading, spacing: 5) {
@@ -90,27 +93,28 @@ struct DeviceSetupView: View {
                                 en: "Bluetooth MAC Address (optional if selected from BLE scan)"
                             ))
                                 .font(.caption2)
-                                .foregroundColor(.white.opacity(0.62))
+                                .foregroundColor(theme.textSecondary)
                             TextField("AA:BB:CC:DD:EE:FF", text: $macInput)
                                 .font(.system(.subheadline, design: .monospaced))
+                                .foregroundColor(theme.textPrimary)
                                 .textInputAutocapitalization(.characters)
                                 .autocorrectionDisabled()
                                 .padding(12)
-                                .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color.white.opacity(0.16), lineWidth: 0.8))
+                                .background(theme.surfaceFill, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(theme.surfaceBorder, lineWidth: 0.8))
                         }
 
                         VStack(alignment: .leading, spacing: 5) {
                             HStack {
-                                Text(lang.text("StandardAuth BLE Token (24 ký tự hex)", en: "StandardAuth BLE Token (24 hex chars)"))
+                                Text(lang.text("BLE Token (24 ký tự hex)", en: "BLE Token (24 hex chars)"))
                                     .font(.caption2)
-                                    .foregroundColor(.white.opacity(0.62))
+                                    .foregroundColor(theme.textSecondary)
                                 Spacer()
                                 Button(showTokenText ? lang.text("Ẩn", en: "Hide") : lang.text("Hiện", en: "Show")) {
                                     showTokenText.toggle()
                                 }
                                 .font(.caption2.weight(.semibold))
-                                .foregroundColor(.cyan)
+                                .foregroundColor(theme.accent)
                             }
                             Group {
                                 if showTokenText {
@@ -120,24 +124,43 @@ struct DeviceSetupView: View {
                                 }
                             }
                             .font(.system(.subheadline, design: .monospaced))
+                            .foregroundColor(theme.textPrimary)
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
                             .padding(12)
-                            .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color.white.opacity(0.16), lineWidth: 0.8))
+                            .background(theme.surfaceFill, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(theme.surfaceBorder, lineWidth: 0.8))
                         }
 
                         if !viewModel.profile.peripheralUUID.isEmpty {
                             HStack {
                                 Text("CoreBluetooth UUID")
                                     .font(.caption)
-                                    .foregroundColor(.white.opacity(0.60))
+                                    .foregroundColor(theme.textSecondary)
                                 Spacer()
                                 Text(viewModel.profile.peripheralUUID.prefix(18) + "...")
                                     .font(.caption2.monospaced())
-                                    .foregroundColor(.white.opacity(0.78))
+                                    .foregroundColor(theme.textPrimary.opacity(0.82))
                             }
                         }
+
+                        Divider().overlay(theme.divider)
+
+                        // Opt-in Auto-Connect on Launch Toggle
+                        Toggle(isOn: $viewModel.autoConnectOnLaunch) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(lang.text("Tự động kết nối khi mở app", en: "Auto-Connect on Launch"))
+                                    .font(.subheadline.weight(.medium))
+                                    .foregroundColor(theme.textPrimary)
+                                Text(lang.text(
+                                    "Tự động kết nối lại củ sạc nếu khả dụng khi mở ứng dụng",
+                                    en: "Automatically connect to the charger if nearby when opening the app"
+                                ))
+                                    .font(.caption2)
+                                    .foregroundColor(theme.textSecondary)
+                            }
+                        }
+                        .tint(theme.accent)
 
                         // Live Connection Status Strip
                         switch viewModel.phase {
@@ -145,71 +168,60 @@ struct DeviceSetupView: View {
                             HStack(spacing: 8) {
                                 ProgressView()
                                     .controlSize(.small)
-                                    .tint(.cyan)
+                                    .tint(theme.accent)
                                 Text(statusText)
                                     .font(.caption.weight(.medium))
-                                    .foregroundColor(.cyan)
+                                    .foregroundColor(theme.accent)
                                     .lineLimit(1)
                                     .minimumScaleFactor(0.85)
                                 Spacer()
                             }
                             .padding(.horizontal, 12)
                             .padding(.vertical, 9)
-                            .background(Color.cyan.opacity(0.14), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            .background(theme.accent.opacity(theme.isDark ? 0.14 : 0.10), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                         case .connected:
                             HStack(spacing: 8) {
                                 Image(systemName: "checkmark.circle.fill")
-                                    .foregroundColor(.green)
+                                    .foregroundColor(theme.greenStatus)
                                 Text(lang.text(
                                     "Đã kết nối BLE thành công với \(viewModel.displayChargerName)",
                                     en: "Connected via BLE to \(viewModel.displayChargerName)"
                                 ))
                                     .font(.caption.weight(.medium))
-                                    .foregroundColor(.green)
+                                    .foregroundColor(theme.greenStatus)
                                 Spacer()
                             }
                             .padding(.horizontal, 12)
                             .padding(.vertical, 9)
-                            .background(Color.green.opacity(0.14), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            .background(theme.greenStatus.opacity(theme.isDark ? 0.14 : 0.11), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                         case .error(let errMsg):
                             HStack(alignment: .top, spacing: 8) {
                                 Image(systemName: "exclamationmark.triangle.fill")
-                                    .foregroundColor(.red)
+                                    .foregroundColor(theme.redStatus)
                                 Text(errMsg)
                                     .font(.caption)
-                                    .foregroundColor(.red.opacity(0.95))
+                                    .foregroundColor(theme.redStatus)
                                 Spacer()
                             }
                             .padding(.horizontal, 12)
                             .padding(.vertical, 9)
-                            .background(Color.red.opacity(0.14), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            .background(theme.redStatus.opacity(theme.isDark ? 0.14 : 0.10), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                         case .disconnected:
                             EmptyView()
                         }
 
+                        // Left button always stays "Lưu cấu hình"; Right button toggles Connect / Cancel / Disconnect
                         AdaptiveGlassContainer(spacing: 10) {
                             HStack(spacing: 10) {
-                                if viewModel.phase.isBusy {
-                                    Button {
-                                        viewModel.cancelConnection()
-                                    } label: {
-                                        Label(lang.text("Huỷ kết nối", en: "Cancel"), systemImage: "xmark.circle.fill")
-                                            .font(.caption.weight(.semibold))
-                                            .lineLimit(1)
-                                            .frame(maxWidth: .infinity, minHeight: 20)
-                                    }
-                                    .adaptiveGlassButton(tint: .red, prominent: false)
-                                } else {
-                                    Button {
-                                        viewModel.saveCredentials(name: nameInput, mac: macInput, token: tokenInput)
-                                    } label: {
-                                        Label(lang.text("Lưu cấu hình", en: "Save"), systemImage: "checkmark.shield.fill")
-                                            .font(.caption.weight(.semibold))
-                                            .lineLimit(1)
-                                            .frame(maxWidth: .infinity, minHeight: 20)
-                                    }
-                                    .adaptiveGlassButton(tint: .cyan, prominent: false)
+                                Button {
+                                    viewModel.saveCredentials(name: nameInput, mac: macInput, token: tokenInput)
+                                } label: {
+                                    Label(lang.text("Lưu cấu hình", en: "Save"), systemImage: "checkmark.shield.fill")
+                                        .font(.caption.weight(.semibold))
+                                        .lineLimit(1)
+                                        .frame(maxWidth: .infinity, minHeight: 20)
                                 }
+                                .adaptiveGlassButton(tint: theme.accent, prominent: false)
 
                                 if viewModel.phase.isConnected {
                                     Button {
@@ -222,20 +234,15 @@ struct DeviceSetupView: View {
                                     }
                                     .adaptiveGlassButton(tint: .red, prominent: true)
                                 } else if viewModel.phase.isBusy {
-                                    Button {} label: {
-                                        HStack(spacing: 6) {
-                                            ProgressView()
-                                                .controlSize(.small)
-                                                .tint(.white)
-                                                .frame(width: 14, height: 14)
-                                            Text(lang.text("Đang kết nối...", en: "Connecting..."))
-                                                .font(.caption.weight(.semibold))
-                                                .lineLimit(1)
-                                        }
-                                        .frame(maxWidth: .infinity, minHeight: 20)
+                                    Button {
+                                        viewModel.cancelConnection()
+                                    } label: {
+                                        Label(lang.text("Huỷ kết nối", en: "Cancel"), systemImage: "xmark.circle.fill")
+                                            .font(.caption.weight(.semibold))
+                                            .lineLimit(1)
+                                            .frame(maxWidth: .infinity, minHeight: 20)
                                     }
-                                    .adaptiveGlassButton(tint: .cyan, prominent: false)
-                                    .disabled(true)
+                                    .adaptiveGlassButton(tint: .red, prominent: false)
                                 } else {
                                     Button {
                                         viewModel.saveCredentials(name: nameInput, mac: macInput, token: tokenInput, silent: true)
@@ -271,8 +278,9 @@ struct DeviceSetupView: View {
                             HStack(spacing: 8) {
                                 if viewModel.isScanning {
                                     ProgressView()
+                                        .controlSize(.small)
                                         .tint(.white)
-                                        .scaleEffect(0.85)
+                                        .frame(width: 16, height: 16)
                                 } else {
                                     Image(systemName: "antenna.radiowaves.left.and.right")
                                 }
@@ -281,14 +289,14 @@ struct DeviceSetupView: View {
                                      : lang.text("Quét củ sạc 0xFE95 xung quanh", en: "Scan Nearby 0xFE95 Chargers"))
                                     .font(.subheadline.weight(.semibold))
                             }
-                            .frame(maxWidth: .infinity)
+                            .frame(maxWidth: .infinity, minHeight: 20)
                         }
-                        .adaptiveGlassButton(tint: viewModel.isScanning ? .red : .cyan, prominent: true)
+                        .adaptiveGlassButton(tint: viewModel.isScanning ? .red : theme.accent, prominent: true)
 
                         if let scanErr = viewModel.scanError {
                             Text(scanErr)
                                 .font(.caption)
-                                .foregroundColor(.red)
+                                .foregroundColor(theme.redStatus)
                         }
 
                         if !viewModel.discoveredChargers.isEmpty {
@@ -302,11 +310,11 @@ struct DeviceSetupView: View {
                                         } label: {
                                             HStack(spacing: 12) {
                                                 Image(systemName: item.likelyCuktech10Ultra ? "bolt.batteryblock.fill" : "wave.3.right")
-                                                    .foregroundColor(item.likelyCuktech10Ultra ? .cyan : .white.opacity(0.60))
+                                                    .foregroundColor(item.likelyCuktech10Ultra ? theme.accent : theme.textSecondary)
                                                     .font(.title3)
                                                     .frame(width: 34, height: 34)
                                                     .background(
-                                                        (item.likelyCuktech10Ultra ? Color.cyan : Color.white).opacity(0.14),
+                                                        item.likelyCuktech10Ultra ? theme.accent.opacity(theme.isDark ? 0.16 : 0.12) : theme.surfaceFill,
                                                         in: Circle()
                                                     )
 
@@ -314,7 +322,7 @@ struct DeviceSetupView: View {
                                                     HStack(spacing: 6) {
                                                         Text(item.name)
                                                             .font(.subheadline.weight(.semibold))
-                                                            .foregroundColor(.white)
+                                                            .foregroundColor(theme.textPrimary)
                                                             .lineLimit(1)
                                                         if item.likelyCuktech10Ultra {
                                                             Text("AD1204U")
@@ -323,8 +331,8 @@ struct DeviceSetupView: View {
                                                                 .fixedSize(horizontal: true, vertical: false)
                                                                 .padding(.horizontal, 6)
                                                                 .padding(.vertical, 2)
-                                                                .background(Color.cyan.opacity(0.24), in: Capsule())
-                                                                .foregroundColor(.cyan)
+                                                                .background(theme.accent.opacity(theme.isDark ? 0.24 : 0.14), in: Capsule())
+                                                                .foregroundColor(theme.accent)
                                                         }
                                                         if item.isOSConnected {
                                                             Text(lang.text("OS đã nối", en: "OS Connected"))
@@ -333,8 +341,8 @@ struct DeviceSetupView: View {
                                                                 .fixedSize(horizontal: true, vertical: false)
                                                                 .padding(.horizontal, 6)
                                                                 .padding(.vertical, 2)
-                                                                .background(Color.green.opacity(0.24), in: Capsule())
-                                                                .foregroundColor(.green)
+                                                                .background(theme.greenStatus.opacity(theme.isDark ? 0.24 : 0.14), in: Capsule())
+                                                                .foregroundColor(theme.greenStatus)
                                                         }
                                                     }
                                                     HStack(spacing: 8) {
@@ -349,24 +357,24 @@ struct DeviceSetupView: View {
                                                         }
                                                     }
                                                     .font(.caption2.monospaced())
-                                                    .foregroundColor(.white.opacity(0.62))
+                                                    .foregroundColor(theme.textSecondary)
                                                 }
 
                                                 Spacer()
 
                                                 if isSelected {
                                                     Image(systemName: "checkmark.circle.fill")
-                                                        .foregroundColor(.green)
+                                                        .foregroundColor(theme.greenStatus)
                                                         .font(.title3)
                                                 }
                                             }
                                             .padding(12)
                                             .liquidGlass(
                                                 cornerRadius: 16,
-                                                tint: isSelected ? .green : .cyan,
+                                                tint: isSelected ? theme.greenStatus : theme.accent,
                                                 tintOpacity: isSelected ? 0.16 : 0.06,
                                                 highlighted: isSelected,
-                                                interactive: true
+                                                interactive: false
                                             )
                                         }
                                         .buttonStyle(.plain)
@@ -380,10 +388,10 @@ struct DeviceSetupView: View {
                             en: "Note: Cuktech 10 Ultra allows only 1 active BLE connection at a time. If not found, force-quit Mi Home or unplug the charger for 3 seconds."
                         ))
                             .font(.caption2)
-                            .foregroundColor(.white.opacity(0.58))
+                            .foregroundColor(theme.textMuted)
                     }
                     .padding(16)
-                    .liquidGlass(cornerRadius: 24, tint: .cyan, tintOpacity: 0.07)
+                    .liquidGlass(cornerRadius: 24, tint: theme.accent, tintOpacity: 0.07)
 
                     // Clear Saved Data
                     Button {

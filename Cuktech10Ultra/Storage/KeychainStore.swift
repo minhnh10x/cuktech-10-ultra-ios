@@ -32,6 +32,8 @@ public final class ChargerStorage {
     private let fallbackTokenKey = "cuktech_ble_token_fallback_v1"
     private let profileKey = "cuktech_saved_profile_v1"
     private let appLanguageKey = "cuktech_app_language_v1"
+    private let appAppearanceKey = "cuktech_app_appearance_v1"
+    private let autoConnectKey = "cuktech_auto_connect_on_launch_v1"
 
     private init() {}
 
@@ -47,6 +49,26 @@ public final class ChargerStorage {
 
     public func saveAppLanguage(_ language: AppLanguage) {
         UserDefaults.standard.set(language.rawValue, forKey: appLanguageKey)
+    }
+
+    public func loadAppAppearance() -> AppAppearance {
+        if let raw = UserDefaults.standard.string(forKey: appAppearanceKey),
+           let appearance = AppAppearance(rawValue: raw) {
+            return appearance
+        }
+        return .system
+    }
+
+    public func saveAppAppearance(_ appearance: AppAppearance) {
+        UserDefaults.standard.set(appearance.rawValue, forKey: appAppearanceKey)
+    }
+
+    public func loadAutoConnectOnLaunch() -> Bool {
+        UserDefaults.standard.bool(forKey: autoConnectKey)
+    }
+
+    public func saveAutoConnectOnLaunch(_ enabled: Bool) {
+        UserDefaults.standard.set(enabled, forKey: autoConnectKey)
     }
 
     // MARK: - Profile (UserDefaults)

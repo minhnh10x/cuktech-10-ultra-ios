@@ -2,6 +2,7 @@ import SwiftUI
 
 struct PortCardView: View {
     @Environment(\.appLanguage) private var lang
+    @Environment(\.colorScheme) private var colorScheme
 
     let telemetry: PortTelemetry
     let isConnected: Bool
@@ -9,8 +10,12 @@ struct PortCardView: View {
     let onToggle: (Bool) -> Void
     let onTapTimer: () -> Void
 
+    private var theme: LiquidTheme {
+        LiquidTheme(colorScheme: colorScheme)
+    }
+
     private var accentColor: Color {
-        telemetry.port.accentColor
+        theme.portColor(telemetry.port)
     }
 
     private var powerRatio: Double {
@@ -23,12 +28,12 @@ struct PortCardView: View {
             // Row 1: Port name (guaranteed single-line) + Toggle ONLY — keeps all 4 cards 100% aligned
             HStack(spacing: 6) {
                 Circle()
-                    .fill(telemetry.isActive ? accentColor : (telemetry.enabled ? Color.white.opacity(0.28) : Color.red.opacity(0.85)))
+                    .fill(telemetry.isActive ? accentColor : (telemetry.enabled ? theme.textMuted.opacity(0.6) : theme.redStatus))
                     .frame(width: 8, height: 8)
 
                 Text(telemetry.port.displayName(in: lang))
                     .font(.subheadline.weight(.bold))
-                    .foregroundColor(.white)
+                    .foregroundColor(theme.textPrimary)
                     .lineLimit(1)
                     .fixedSize(horizontal: true, vertical: false)
 
@@ -51,12 +56,12 @@ struct PortCardView: View {
                     Text(CuktechCodec.formatMetric(telemetry.powerW, decimals: 1))
                         .font(.system(size: 28, weight: .bold, design: .rounded))
                         .monospacedDigit()
-                        .foregroundColor(telemetry.isActive ? .white : .white.opacity(0.45))
+                        .foregroundColor(telemetry.isActive ? theme.textPrimary : theme.textMuted)
                         .lineLimit(1)
                         .minimumScaleFactor(0.75)
                     Text("W")
                         .font(.caption.weight(.semibold))
-                        .foregroundColor(.white.opacity(0.60))
+                        .foregroundColor(theme.textSecondary)
                 }
 
                 Spacer(minLength: 4)
@@ -64,23 +69,23 @@ struct PortCardView: View {
                 if !telemetry.enabled {
                     Text(lang.text("TẮT", en: "OFF"))
                         .font(.system(size: 10, weight: .bold))
-                        .foregroundColor(.red.opacity(0.95))
+                        .foregroundColor(theme.redStatus)
                         .lineLimit(1)
                         .fixedSize(horizontal: true, vertical: false)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 4)
-                        .background(Color.red.opacity(0.22), in: Capsule())
-                        .overlay(Capsule().strokeBorder(Color.red.opacity(0.45), lineWidth: 0.7))
+                        .background(theme.redStatus.opacity(theme.isDark ? 0.22 : 0.14), in: Capsule())
+                        .overlay(Capsule().strokeBorder(theme.redStatus.opacity(0.45), lineWidth: 0.7))
                 } else if telemetry.protocolName != "NONE" && telemetry.isActive {
                     Text(protocolBadgeText)
                         .font(.system(size: 10.5, weight: .bold))
-                        .foregroundColor(.white)
+                        .foregroundColor(theme.isDark ? .white : accentColor)
                         .lineLimit(1)
                         .fixedSize(horizontal: true, vertical: false)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 4)
-                        .background(accentColor.opacity(0.28), in: Capsule())
-                        .overlay(Capsule().strokeBorder(accentColor.opacity(0.55), lineWidth: 0.8))
+                        .background(accentColor.opacity(theme.isDark ? 0.28 : 0.15), in: Capsule())
+                        .overlay(Capsule().strokeBorder(accentColor.opacity(theme.isDark ? 0.55 : 0.42), lineWidth: 0.8))
                 }
             }
             .frame(minHeight: 34)
@@ -89,12 +94,12 @@ struct PortCardView: View {
             HStack(spacing: 6) {
                 Label("\(CuktechCodec.formatMetric(telemetry.voltageV, decimals: 1))V", systemImage: "bolt")
                     .font(.caption2.monospacedDigit().weight(.medium))
-                    .foregroundColor(.white.opacity(0.74))
+                    .foregroundColor(theme.textSecondary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.85)
                 Label("\(CuktechCodec.formatMetric(telemetry.currentA, decimals: 1))A", systemImage: "waveform.path.ecg")
                     .font(.caption2.monospacedDigit().weight(.medium))
-                    .foregroundColor(.white.opacity(0.74))
+                    .foregroundColor(theme.textSecondary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.85)
                 Spacer(minLength: 2)
@@ -105,22 +110,22 @@ struct PortCardView: View {
                             Text(CuktechCodec.formatTimerBadge(telemetry.delayMinutes, in: lang))
                         }
                         .font(.caption2.weight(.semibold))
-                        .foregroundColor(.orange)
+                        .foregroundColor(theme.orangeStatus)
                         .lineLimit(1)
                         .fixedSize(horizontal: true, vertical: false)
                         .padding(.horizontal, 7)
                         .padding(.vertical, 3)
-                        .background(Color.orange.opacity(0.22), in: Capsule())
-                        .overlay(Capsule().strokeBorder(Color.orange.opacity(0.45), lineWidth: 0.7))
+                        .background(theme.orangeStatus.opacity(theme.isDark ? 0.22 : 0.14), in: Capsule())
+                        .overlay(Capsule().strokeBorder(theme.orangeStatus.opacity(0.45), lineWidth: 0.7))
                     }
                     .buttonStyle(.plain)
                 } else if isConnected {
                     Button(action: onTapTimer) {
                         Image(systemName: "timer")
                             .font(.caption.weight(.medium))
-                            .foregroundColor(.white.opacity(0.62))
+                            .foregroundColor(theme.textSecondary)
                             .padding(5)
-                            .background(Color.white.opacity(0.08), in: Circle())
+                            .background(theme.surfaceFill, in: Circle())
                     }
                     .buttonStyle(.plain)
                 }
@@ -132,11 +137,11 @@ struct PortCardView: View {
                 if telemetry.sharedC3A {
                     Text(lang.text("Cổng C3 & A chia sẻ 5V", en: "Port C3 & A share 5V"))
                         .font(.caption2.weight(.medium))
-                        .foregroundColor(.orange)
+                        .foregroundColor(theme.orangeStatus)
                 } else {
                     Text("\(lang.text("Phiên sạc", en: "Session")): \(CuktechCodec.formatMetric(telemetry.sessionEnergyWh, decimals: 2)) Wh")
                         .font(.caption2.monospacedDigit())
-                        .foregroundColor(.white.opacity(telemetry.sessionEnergyWh > 0.005 ? 0.65 : 0.34))
+                        .foregroundColor(telemetry.sessionEnergyWh > 0.005 ? theme.textSecondary : theme.textMuted)
                 }
             }
             .lineLimit(1)
@@ -147,11 +152,13 @@ struct PortCardView: View {
             GeometryReader { geo in
                 ZStack(alignment: .leading) {
                     Capsule()
-                        .fill(Color.white.opacity(0.10))
+                        .fill(theme.surfaceFill)
                     Capsule()
                         .fill(
                             LinearGradient(
-                                colors: [accentColor.opacity(0.65), accentColor, Color.white.opacity(0.85)],
+                                colors: theme.isDark
+                                    ? [accentColor.opacity(0.65), accentColor, Color.white.opacity(0.85)]
+                                    : [accentColor.opacity(0.70), accentColor],
                                 startPoint: .leading,
                                 endPoint: .trailing
                             )

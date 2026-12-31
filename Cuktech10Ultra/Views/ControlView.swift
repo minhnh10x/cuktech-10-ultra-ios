@@ -4,12 +4,14 @@ import UIKit
 #endif
 
 struct ControlView: View {
+    @Environment(\.colorScheme) private var colorScheme
     @ObservedObject var viewModel: ChargerViewModel
     @State private var showResetConfirm = false
     @State private var showRenameAlert = false
     @State private var renameDraft = ""
 
     private var lang: AppLanguage { viewModel.appLanguage }
+    private var theme: LiquidTheme { LiquidTheme(colorScheme: colorScheme) }
 
     private var controlsDisabled: Bool {
         !viewModel.phase.isConnected || viewModel.isPerformingCommand
@@ -26,14 +28,14 @@ struct ControlView: View {
                     if !viewModel.phase.isConnected {
                         HStack(spacing: 10) {
                             Image(systemName: "bolt.slash.circle.fill")
-                                .foregroundColor(.orange)
+                                .foregroundColor(theme.orangeStatus)
                                 .font(.title3)
                             Text(lang.text(
                                 "Hãy kết nối củ sạc qua Bluetooth để điều chỉnh các thông số phần cứng.",
                                 en: "Connect to your charger over Bluetooth to adjust hardware settings."
                             ))
                                 .font(.caption)
-                                .foregroundColor(.white.opacity(0.78))
+                                .foregroundColor(theme.textSecondary)
                             Spacer()
                         }
                         .padding(14)
@@ -62,7 +64,7 @@ struct ControlView: View {
                         HStack(spacing: 12) {
                             Text(lang.text("Thời gian sáng màn hình", en: "Screen On Time"))
                                 .font(.subheadline)
-                                .foregroundColor(.white)
+                                .foregroundColor(theme.textPrimary)
                             Spacer()
                             Menu {
                                 ForEach(ScreenTimeout.allCases) { item in
@@ -80,25 +82,25 @@ struct ControlView: View {
                                 HStack(spacing: 5) {
                                     Text(viewModel.state.screenSaveTime.title(in: lang))
                                         .font(.subheadline.weight(.medium))
-                                        .foregroundColor(.white.opacity(0.90))
+                                        .foregroundColor(theme.textPrimary)
                                     Image(systemName: "chevron.up.chevron.down")
                                         .font(.caption2.weight(.semibold))
-                                        .foregroundColor(.cyan)
+                                        .foregroundColor(theme.accent)
                                 }
                                 .padding(.horizontal, 10)
                                 .padding(.vertical, 6)
-                                .background(Color.white.opacity(0.08), in: Capsule())
+                                .background(theme.surfaceFill, in: Capsule())
                             }
                             .disabled(controlsDisabled)
                         }
                         .frame(minHeight: 46)
 
-                        Divider().overlay(Color.white.opacity(0.10))
+                        Divider().overlay(theme.divider)
 
                         HStack(spacing: 12) {
                             Text(lang.text("Ngôn ngữ hiển thị", en: "Display Language"))
                                 .font(.subheadline)
-                                .foregroundColor(.white)
+                                .foregroundColor(theme.textPrimary)
                             Spacer()
                             Menu {
                                 ForEach(ScreenLanguage.allCases) { screenLang in
@@ -116,41 +118,41 @@ struct ControlView: View {
                                 HStack(spacing: 5) {
                                     Text(viewModel.state.screenLanguage.title(in: lang))
                                         .font(.subheadline.weight(.medium))
-                                        .foregroundColor(.white.opacity(0.90))
+                                        .foregroundColor(theme.textPrimary)
                                     Image(systemName: "chevron.up.chevron.down")
                                         .font(.caption2.weight(.semibold))
-                                        .foregroundColor(.cyan)
+                                        .foregroundColor(theme.accent)
                                 }
                                 .padding(.horizontal, 10)
                                 .padding(.vertical, 6)
-                                .background(Color.white.opacity(0.08), in: Capsule())
+                                .background(theme.surfaceFill, in: Capsule())
                             }
                             .disabled(controlsDisabled)
                         }
                         .frame(minHeight: 46)
 
                         if viewModel.state.specV2Supported {
-                            Divider().overlay(Color.white.opacity(0.10))
+                            Divider().overlay(theme.divider)
 
                             Toggle(lang.text("Tự tắt sau 5 phút không tải", en: "Auto Screen Off (5 mins idle)"), isOn: Binding(
                                 get: { viewModel.state.screenOffWhileIdle },
                                 set: { viewModel.setScreenOffWhileIdle($0) }
                             ))
                             .font(.subheadline)
-                            .foregroundColor(.white)
-                            .tint(.cyan)
+                            .foregroundColor(theme.textPrimary)
+                            .tint(theme.accent)
                             .disabled(controlsDisabled)
                             .frame(minHeight: 46)
 
-                            Divider().overlay(Color.white.opacity(0.10))
+                            Divider().overlay(theme.divider)
 
                             Toggle(lang.text("Khóa xoay màn hình", en: "Screen Orientation Lock"), isOn: Binding(
                                 get: { viewModel.state.screenDirectionLock },
                                 set: { viewModel.setScreenDirectionLock($0) }
                             ))
                             .font(.subheadline)
-                            .foregroundColor(.white)
-                            .tint(.cyan)
+                            .foregroundColor(theme.textPrimary)
+                            .tint(theme.accent)
                             .disabled(controlsDisabled)
                             .frame(minHeight: 46)
                         }
@@ -162,7 +164,7 @@ struct ControlView: View {
                     // 3. Compact Per-Port Fast-Charge Protocols
                     protocolSection
 
-                    // 4. Device Info, App Language & Factory Reset
+                    // 4. Device Info, Appearance, App Language & Factory Reset
                     LiquidSectionHeader(
                         title: lang.text("Thông tin củ sạc & Tùy chọn", en: "Charger Info & Preferences"),
                         icon: "cpu"
@@ -171,11 +173,11 @@ struct ControlView: View {
                         HStack(spacing: 8) {
                             Text(lang.text("Tên củ sạc", en: "Charger Name"))
                                 .font(.subheadline)
-                                .foregroundColor(.white.opacity(0.68))
+                                .foregroundColor(theme.textSecondary)
                             Spacer()
                             Text(viewModel.displayChargerName)
                                 .font(.subheadline.weight(.semibold))
-                                .foregroundColor(.white)
+                                .foregroundColor(theme.textPrimary)
                                 .lineLimit(1)
                             Button {
                                 renameDraft = viewModel.displayChargerName
@@ -183,21 +185,68 @@ struct ControlView: View {
                             } label: {
                                 Text(lang.text("Đổi tên", en: "Rename"))
                                     .font(.caption.weight(.semibold))
-                                    .foregroundColor(.cyan)
+                                    .foregroundColor(theme.accent)
                                     .padding(.horizontal, 10)
                                     .padding(.vertical, 5)
-                                    .background(Color.cyan.opacity(0.16), in: Capsule())
+                                    .background(theme.accent.opacity(theme.isDark ? 0.16 : 0.12), in: Capsule())
                             }
                             .buttonStyle(.plain)
                         }
                         .frame(minHeight: 46)
 
-                        Divider().overlay(Color.white.opacity(0.10))
+                        Divider().overlay(theme.divider)
+
+                        // Appearance Mode Selector (Light / Dark / System)
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text(lang.text("Giao diện ứng dụng", en: "App Appearance"))
+                                .font(.subheadline)
+                                .foregroundColor(theme.textSecondary)
+
+                            HStack(spacing: 6) {
+                                ForEach(AppAppearance.allCases) { mode in
+                                    let active = viewModel.appAppearance == mode
+                                    Button {
+                                        #if canImport(UIKit)
+                                        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                                        #endif
+                                        withAnimation(.easeInOut(duration: 0.2)) {
+                                            viewModel.appAppearance = mode
+                                        }
+                                    } label: {
+                                        HStack(spacing: 5) {
+                                            Image(systemName: mode.symbolName)
+                                                .font(.system(size: 11, weight: .semibold))
+                                            Text(mode.title(in: lang))
+                                                .font(.caption.weight(.semibold))
+                                                .lineLimit(1)
+                                                .minimumScaleFactor(0.82)
+                                        }
+                                        .foregroundColor(active ? .white : theme.textPrimary.opacity(0.82))
+                                        .frame(maxWidth: .infinity)
+                                        .padding(.vertical, 8)
+                                        .background(
+                                            active
+                                                ? theme.accent.opacity(theme.isDark ? 0.50 : 0.90)
+                                                : Color.clear,
+                                            in: Capsule()
+                                        )
+                                        .contentShape(Capsule())
+                                    }
+                                    .buttonStyle(.plain)
+                                }
+                            }
+                            .padding(4)
+                            .background(theme.surfaceFill, in: Capsule())
+                            .overlay(Capsule().strokeBorder(theme.surfaceBorder, lineWidth: 0.7))
+                        }
+                        .padding(.vertical, 10)
+
+                        Divider().overlay(theme.divider)
 
                         HStack(spacing: 12) {
                             Text(lang.text("Ngôn ngữ ứng dụng", en: "App Language"))
                                 .font(.subheadline)
-                                .foregroundColor(.white.opacity(0.68))
+                                .foregroundColor(theme.textSecondary)
                             Spacer()
                             Menu {
                                 ForEach(AppLanguage.allCases) { option in
@@ -215,23 +264,23 @@ struct ControlView: View {
                                 HStack(spacing: 5) {
                                     Text(viewModel.appLanguage.displayName)
                                         .font(.subheadline.weight(.medium))
-                                        .foregroundColor(.white.opacity(0.90))
+                                        .foregroundColor(theme.textPrimary)
                                     Image(systemName: "chevron.up.chevron.down")
                                         .font(.caption2.weight(.semibold))
-                                        .foregroundColor(.cyan)
+                                        .foregroundColor(theme.accent)
                                 }
                                 .padding(.horizontal, 10)
                                 .padding(.vertical, 6)
-                                .background(Color.white.opacity(0.08), in: Capsule())
+                                .background(theme.surfaceFill, in: Capsule())
                             }
                         }
                         .frame(minHeight: 46)
 
-                        Divider().overlay(Color.white.opacity(0.10))
+                        Divider().overlay(theme.divider)
                         infoRow(lang.text("Model MIoT", en: "MIoT Model"), value: viewModel.state.model)
-                        Divider().overlay(Color.white.opacity(0.10))
+                        Divider().overlay(theme.divider)
                         infoRow("Firmware", value: viewModel.state.firmwareRevision.isEmpty ? "—" : viewModel.state.firmwareRevision)
-                        Divider().overlay(Color.white.opacity(0.10))
+                        Divider().overlay(theme.divider)
                         infoRow(lang.text("Số sê-ri", en: "Serial Number"), value: viewModel.state.serialNumber.isEmpty ? "—" : viewModel.state.serialNumber)
 
                         Button {
@@ -248,7 +297,7 @@ struct ControlView: View {
                     }
                     .padding(.horizontal, 16)
                     .padding(.vertical, 6)
-                    .liquidGlass(cornerRadius: 24, tint: .cyan, tintOpacity: 0.06)
+                    .liquidGlass(cornerRadius: 24, tint: theme.accent, tintOpacity: 0.06)
                 }
                 .padding(.horizontal, 16)
                 .padding(.top, 6)
@@ -295,15 +344,15 @@ struct ControlView: View {
                 HStack(spacing: 12) {
                     Image(systemName: mode.symbolName)
                         .font(.system(size: 16, weight: .semibold))
-                        .foregroundColor(selected ? .cyan : .white.opacity(0.62))
+                        .foregroundColor(selected ? theme.accent : theme.textSecondary)
                         .frame(width: 36, height: 36)
                         .background(
-                            selected ? Color.cyan.opacity(0.22) : Color.white.opacity(0.07),
+                            selected ? theme.accent.opacity(theme.isDark ? 0.22 : 0.14) : theme.surfaceFill,
                             in: Circle()
                         )
                         .overlay(
                             Circle().strokeBorder(
-                                selected ? Color.cyan.opacity(0.50) : Color.white.opacity(0.14),
+                                selected ? theme.accent.opacity(0.50) : theme.surfaceBorder,
                                 lineWidth: 0.8
                             )
                         )
@@ -311,10 +360,10 @@ struct ControlView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(mode.title(in: lang))
                             .font(.subheadline.weight(.bold))
-                            .foregroundColor(.white)
+                            .foregroundColor(theme.textPrimary)
                         Text(mode.subtitle(in: lang))
                             .font(.caption2)
-                            .foregroundColor(.white.opacity(0.66))
+                            .foregroundColor(theme.textSecondary)
                             .multilineTextAlignment(.leading)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -322,7 +371,7 @@ struct ControlView: View {
                     Spacer(minLength: 6)
 
                     Image(systemName: selected ? "checkmark.circle.fill" : "circle")
-                        .foregroundColor(selected ? .cyan : .white.opacity(0.28))
+                        .foregroundColor(selected ? theme.accent : theme.textMuted)
                         .font(.title3)
                 }
 
@@ -331,25 +380,26 @@ struct ControlView: View {
                     if mode == .aiSmart {
                         HStack(spacing: 6) {
                             ForEach(ChargerPort.allCases) { port in
+                                let portColor = theme.portColor(port)
                                 Text(shortPortCode(port))
                                     .font(.system(size: 10.5, weight: .bold))
-                                    .foregroundColor(.white)
+                                    .foregroundColor(theme.isDark ? .white : portColor)
                                     .padding(.horizontal, 8)
                                     .padding(.vertical, 4)
-                                    .background(port.accentColor.opacity(selected ? 0.28 : 0.16), in: Capsule())
+                                    .background(portColor.opacity(selected ? (theme.isDark ? 0.28 : 0.16) : (theme.isDark ? 0.16 : 0.10)), in: Capsule())
                                     .overlay(
                                         Capsule().strokeBorder(
-                                            port.accentColor.opacity(selected ? 0.65 : 0.32),
+                                            portColor.opacity(selected ? 0.65 : 0.34),
                                             lineWidth: 0.8
                                         )
                                     )
                             }
                             Image(systemName: "arrow.right")
                                 .font(.system(size: 10, weight: .bold))
-                                .foregroundColor(.white.opacity(0.45))
+                                .foregroundColor(theme.textMuted)
                             Text(lang.text("120W Tự động", en: "120W Auto"))
                                 .font(.system(size: 10.5, weight: .bold))
-                                .foregroundColor(.cyan)
+                                .foregroundColor(theme.accent)
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.85)
                             Spacer(minLength: 0)
@@ -361,7 +411,7 @@ struct ControlView: View {
                                     if index > 0 {
                                         Image(systemName: "plus")
                                             .font(.system(size: 8.5, weight: .bold))
-                                            .foregroundColor(.white.opacity(0.35))
+                                            .foregroundColor(theme.textMuted)
                                     }
                                     scenePortChip(slot, selected: selected)
                                 }
@@ -373,13 +423,13 @@ struct ControlView: View {
                 .padding(.horizontal, 10)
                 .padding(.vertical, 9)
                 .background(
-                    Color.white.opacity(selected ? 0.06 : 0.035),
+                    selected ? theme.surfaceFill : theme.surfaceSubtle,
                     in: RoundedRectangle(cornerRadius: 14, style: .continuous)
                 )
                 .overlay(
                     RoundedRectangle(cornerRadius: 14, style: .continuous)
                         .strokeBorder(
-                            selected ? Color.cyan.opacity(0.24) : Color.white.opacity(0.08),
+                            selected ? theme.accent.opacity(0.28) : theme.divider,
                             lineWidth: 0.7
                         )
                 )
@@ -387,7 +437,7 @@ struct ControlView: View {
             .padding(14)
             .liquidGlass(
                 cornerRadius: 20,
-                tint: .cyan,
+                tint: theme.accent,
                 tintOpacity: selected ? 0.16 : 0.06,
                 highlighted: selected,
                 interactive: false
@@ -398,14 +448,14 @@ struct ControlView: View {
     }
 
     private func scenePortChip(_ slot: ScenePortSlot, selected: Bool) -> some View {
-        let color = slot.port.accentColor
+        let color = theme.portColor(slot.port)
         return HStack(spacing: 4) {
             Image(systemName: slot.deviceIcon)
                 .font(.system(size: 10, weight: .semibold))
                 .foregroundColor(color)
             Text(slot.portLabel)
                 .font(.system(size: 10.5, weight: .bold))
-                .foregroundColor(.white.opacity(selected ? 0.96 : 0.82))
+                .foregroundColor(selected ? theme.textPrimary : theme.textSecondary)
             if let wattage = slot.wattage {
                 Text(wattage)
                     .font(.system(size: 10, weight: .heavy).monospacedDigit())
@@ -416,9 +466,9 @@ struct ControlView: View {
         .minimumScaleFactor(0.80)
         .padding(.horizontal, 7)
         .padding(.vertical, 4)
-        .background(color.opacity(selected ? 0.20 : 0.11), in: Capsule())
+        .background(color.opacity(selected ? (theme.isDark ? 0.20 : 0.13) : (theme.isDark ? 0.11 : 0.08)), in: Capsule())
         .overlay(
-            Capsule().strokeBorder(color.opacity(selected ? 0.52 : 0.26), lineWidth: 0.7)
+            Capsule().strokeBorder(color.opacity(selected ? 0.52 : 0.28), lineWidth: 0.7)
         )
     }
 
@@ -442,46 +492,46 @@ struct ControlView: View {
             )
             VStack(spacing: 0) {
                 portProtocolRow(port: .c1) {
-                    protocolChip("PD", enabled: viewModel.state.protocolV2.c1PD, color: ChargerPort.c1.accentColor) { val in
+                    protocolChip("PD", enabled: viewModel.state.protocolV2.c1PD, color: theme.portColor(.c1)) { val in
                         viewModel.updateProtocolV2 { $0.c1PD = val }
                     }
-                    protocolChip("PPS", enabled: viewModel.state.protocolV2.c1PPS, color: ChargerPort.c1.accentColor) { val in
+                    protocolChip("PPS", enabled: viewModel.state.protocolV2.c1PPS, color: theme.portColor(.c1)) { val in
                         viewModel.updateProtocolV2 { $0.c1PPS = val }
                     }
-                    protocolChip("UFCS", enabled: viewModel.state.protocolV2.c1UFCS, color: ChargerPort.c1.accentColor) { val in
+                    protocolChip("UFCS", enabled: viewModel.state.protocolV2.c1UFCS, color: theme.portColor(.c1)) { val in
                         viewModel.updateProtocolV2 { $0.c1UFCS = val }
                     }
                 }
-                Divider().overlay(Color.white.opacity(0.10))
+                Divider().overlay(theme.divider)
 
                 portProtocolRow(port: .c2) {
-                    protocolChip("PD", enabled: viewModel.state.protocolV2.c2PD, color: ChargerPort.c2.accentColor) { val in
+                    protocolChip("PD", enabled: viewModel.state.protocolV2.c2PD, color: theme.portColor(.c2)) { val in
                         viewModel.updateProtocolV2 { $0.c2PD = val }
                     }
-                    protocolChip("PPS", enabled: viewModel.state.protocolV2.c2PPS, color: ChargerPort.c2.accentColor) { val in
+                    protocolChip("PPS", enabled: viewModel.state.protocolV2.c2PPS, color: theme.portColor(.c2)) { val in
                         viewModel.updateProtocolV2 { $0.c2PPS = val }
                     }
-                    protocolChip("UFCS", enabled: viewModel.state.protocolV2.c2UFCS, color: ChargerPort.c2.accentColor) { val in
+                    protocolChip("UFCS", enabled: viewModel.state.protocolV2.c2UFCS, color: theme.portColor(.c2)) { val in
                         viewModel.updateProtocolV2 { $0.c2UFCS = val }
                     }
                 }
-                Divider().overlay(Color.white.opacity(0.10))
+                Divider().overlay(theme.divider)
 
                 portProtocolRow(port: .c3) {
-                    protocolChip("SCP", enabled: viewModel.state.protocolV2.c3SCP, color: ChargerPort.c3.accentColor) { val in
+                    protocolChip("SCP", enabled: viewModel.state.protocolV2.c3SCP, color: theme.portColor(.c3)) { val in
                         viewModel.updateProtocolV2 { $0.c3SCP = val }
                     }
-                    protocolChip("UFCS", enabled: viewModel.state.protocolV2.c3UFCS, color: ChargerPort.c3.accentColor) { val in
+                    protocolChip("UFCS", enabled: viewModel.state.protocolV2.c3UFCS, color: theme.portColor(.c3)) { val in
                         viewModel.updateProtocolV2 { $0.c3UFCS = val }
                     }
                 }
-                Divider().overlay(Color.white.opacity(0.10))
+                Divider().overlay(theme.divider)
 
                 portProtocolRow(port: .a) {
-                    protocolChip("SCP", enabled: viewModel.state.protocolV2.aSCP, color: ChargerPort.a.accentColor) { val in
+                    protocolChip("SCP", enabled: viewModel.state.protocolV2.aSCP, color: theme.portColor(.a)) { val in
                         viewModel.updateProtocolV2 { $0.aSCP = val }
                     }
-                    protocolChip("UFCS", enabled: viewModel.state.protocolV2.aUFCS, color: ChargerPort.a.accentColor) { val in
+                    protocolChip("UFCS", enabled: viewModel.state.protocolV2.aUFCS, color: theme.portColor(.a)) { val in
                         viewModel.updateProtocolV2 { $0.aUFCS = val }
                     }
                 }
@@ -491,7 +541,7 @@ struct ControlView: View {
                     en: "Tap any protocol chip to toggle it on or off for that port."
                 ))
                     .font(.caption2)
-                    .foregroundColor(.white.opacity(0.48))
+                    .foregroundColor(theme.textMuted)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.top, 8)
                     .padding(.bottom, 6)
@@ -505,13 +555,13 @@ struct ControlView: View {
                 icon: "bolt.shield.fill"
             )
             HStack(spacing: 10) {
-                protocolChip("Huawei SCP", enabled: viewModel.state.protocolV1.scp, color: .cyan) { val in
+                protocolChip("Huawei SCP", enabled: viewModel.state.protocolV1.scp, color: theme.portColor(.c1)) { val in
                     viewModel.updateProtocolV1 { $0.scp = val }
                 }
-                protocolChip("MiPPS", enabled: viewModel.state.protocolV1.miPPS, color: .mint) { val in
+                protocolChip("MiPPS", enabled: viewModel.state.protocolV1.miPPS, color: theme.portColor(.c2)) { val in
                     viewModel.updateProtocolV1 { $0.miPPS = val }
                 }
-                protocolChip("UFCS", enabled: viewModel.state.protocolV1.ufcs, color: .purple) { val in
+                protocolChip("UFCS", enabled: viewModel.state.protocolV1.ufcs, color: theme.portColor(.c3)) { val in
                     viewModel.updateProtocolV1 { $0.ufcs = val }
                 }
                 Spacer(minLength: 0)
@@ -524,11 +574,11 @@ struct ControlView: View {
     private func portProtocolRow<Chips: View>(port: ChargerPort, @ViewBuilder chips: () -> Chips) -> some View {
         HStack(spacing: 8) {
             Circle()
-                .fill(port.accentColor)
+                .fill(theme.portColor(port))
                 .frame(width: 8, height: 8)
             Text(port.displayName(in: lang))
                 .font(.subheadline.weight(.semibold))
-                .foregroundColor(.white)
+                .foregroundColor(theme.textPrimary)
                 .lineLimit(1)
             Spacer(minLength: 6)
             HStack(spacing: 6) {
@@ -552,21 +602,21 @@ struct ControlView: View {
         } label: {
             HStack(spacing: 4) {
                 Circle()
-                    .fill(enabled ? color : Color.white.opacity(0.25))
+                    .fill(enabled ? color : theme.textMuted.opacity(0.6))
                     .frame(width: 6, height: 6)
                 Text(title)
                     .font(.caption2.weight(.bold))
-                    .foregroundColor(enabled ? .white : .white.opacity(0.45))
+                    .foregroundColor(enabled ? (theme.isDark ? .white : color) : theme.textMuted)
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 6)
             .background(
-                enabled ? color.opacity(0.24) : Color.white.opacity(0.06),
+                enabled ? color.opacity(theme.isDark ? 0.24 : 0.14) : theme.surfaceFill,
                 in: Capsule()
             )
             .overlay(
                 Capsule().strokeBorder(
-                    enabled ? color.opacity(0.68) : Color.white.opacity(0.14),
+                    enabled ? color.opacity(theme.isDark ? 0.68 : 0.45) : theme.surfaceBorder,
                     lineWidth: 0.9
                 )
             )
@@ -581,11 +631,11 @@ struct ControlView: View {
         HStack {
             Text(label)
                 .font(.subheadline)
-                .foregroundColor(.white.opacity(0.68))
+                .foregroundColor(theme.textSecondary)
             Spacer()
             Text(value)
                 .font(.subheadline.monospaced())
-                .foregroundColor(.white)
+                .foregroundColor(theme.textPrimary)
         }
         .frame(minHeight: 44)
     }

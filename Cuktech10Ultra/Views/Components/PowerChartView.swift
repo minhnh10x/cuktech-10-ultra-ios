@@ -3,16 +3,21 @@ import SwiftUI
 
 struct PowerChartView: View {
     @Environment(\.appLanguage) private var lang
+    @Environment(\.colorScheme) private var colorScheme
 
     let samples: [PowerSample]
     @State private var showPerPort = false
+
+    private var theme: LiquidTheme {
+        LiquidTheme(colorScheme: colorScheme)
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Label(lang.text("Biểu đồ công suất thực (W)", en: "Real-Time Power (W)"), systemImage: "chart.xyaxis.line")
                     .font(.subheadline.weight(.semibold))
-                    .foregroundColor(.white)
+                    .foregroundColor(theme.textPrimary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.85)
                 Spacer(minLength: 8)
@@ -22,7 +27,7 @@ struct PowerChartView: View {
                         glassSegmentButton(lang.text("4 cổng", en: "4 Ports"), active: showPerPort) { showPerPort = true }
                     }
                     .padding(3)
-                    .liquidGlassCapsule(tint: .cyan, tintOpacity: 0.08)
+                    .liquidGlassCapsule(tint: theme.accent, tintOpacity: 0.08)
                 }
             }
 
@@ -30,13 +35,13 @@ struct PowerChartView: View {
                 VStack(spacing: 8) {
                     Image(systemName: "waveform.path.ecg")
                         .font(.title2)
-                        .foregroundColor(.cyan.opacity(0.75))
+                        .foregroundColor(theme.accent.opacity(0.8))
                     Text(lang.text(
                         "Đang chờ dữ liệu công suất theo thời gian thực từ củ sạc...",
                         en: "Waiting for real-time power readings from charger..."
                     ))
                         .font(.caption)
-                        .foregroundColor(.white.opacity(0.65))
+                        .foregroundColor(theme.textSecondary)
                         .multilineTextAlignment(.center)
                 }
                 .frame(maxWidth: .infinity)
@@ -52,7 +57,11 @@ struct PowerChartView: View {
                             .interpolationMethod(.monotone)
                             .foregroundStyle(
                                 LinearGradient(
-                                    colors: [Color.cyan.opacity(0.42), Color.blue.opacity(0.14), Color.cyan.opacity(0.01)],
+                                    colors: [
+                                        theme.accent.opacity(theme.isDark ? 0.42 : 0.28),
+                                        Color.blue.opacity(theme.isDark ? 0.14 : 0.09),
+                                        theme.accent.opacity(0.01),
+                                    ],
                                     startPoint: .top,
                                     endPoint: .bottom
                                 )
@@ -66,7 +75,9 @@ struct PowerChartView: View {
                             .lineStyle(StrokeStyle(lineWidth: 2.6))
                             .foregroundStyle(
                                 LinearGradient(
-                                    colors: [Color.cyan, Color.white.opacity(0.9)],
+                                    colors: theme.isDark
+                                        ? [theme.accent, Color.white.opacity(0.9)]
+                                        : [theme.accent, Color.blue],
                                     startPoint: .leading,
                                     endPoint: .trailing
                                 )
@@ -79,28 +90,28 @@ struct PowerChartView: View {
                                 y: .value("W", item.c1W),
                                 series: .value("Port", ChargerPort.c1.displayName(in: lang))
                             )
-                            .foregroundStyle(Color(red: 0.10, green: 0.84, blue: 1.0))
+                            .foregroundStyle(theme.portColor(.c1))
 
                             LineMark(
                                 x: .value("Time", item.timestamp),
                                 y: .value("W", item.c2W),
                                 series: .value("Port", ChargerPort.c2.displayName(in: lang))
                             )
-                            .foregroundStyle(Color(red: 0.22, green: 0.92, blue: 0.68))
+                            .foregroundStyle(theme.portColor(.c2))
 
                             LineMark(
                                 x: .value("Time", item.timestamp),
                                 y: .value("W", item.c3W),
                                 series: .value("Port", ChargerPort.c3.displayName(in: lang))
                             )
-                            .foregroundStyle(Color(red: 0.68, green: 0.56, blue: 1.0))
+                            .foregroundStyle(theme.portColor(.c3))
 
                             LineMark(
                                 x: .value("Time", item.timestamp),
                                 y: .value("W", item.aW),
                                 series: .value("Port", ChargerPort.a.displayName(in: lang))
                             )
-                            .foregroundStyle(Color(red: 1.0, green: 0.68, blue: 0.22))
+                            .foregroundStyle(theme.portColor(.a))
                         }
                     }
                 }
@@ -109,12 +120,12 @@ struct PowerChartView: View {
                 .chartYAxis {
                     AxisMarks(position: .leading) { value in
                         AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5, dash: [3]))
-                            .foregroundStyle(Color.white.opacity(0.14))
+                            .foregroundStyle(theme.divider)
                         AxisValueLabel {
                             if let w = value.as(Double.self) {
                                 Text("\(Int(w))W")
                                     .font(.caption2)
-                                    .foregroundColor(.white.opacity(0.62))
+                                    .foregroundColor(theme.textSecondary)
                             }
                         }
                     }
@@ -123,17 +134,17 @@ struct PowerChartView: View {
 
                 if showPerPort {
                     HStack(spacing: 12) {
-                        legendDot(ChargerPort.c1.displayName(in: lang), color: Color(red: 0.10, green: 0.84, blue: 1.0))
-                        legendDot(ChargerPort.c2.displayName(in: lang), color: Color(red: 0.22, green: 0.92, blue: 0.68))
-                        legendDot(ChargerPort.c3.displayName(in: lang), color: Color(red: 0.68, green: 0.56, blue: 1.0))
-                        legendDot(ChargerPort.a.displayName(in: lang), color: Color(red: 1.0, green: 0.68, blue: 0.22))
+                        legendDot(ChargerPort.c1.displayName(in: lang), color: theme.portColor(.c1))
+                        legendDot(ChargerPort.c2.displayName(in: lang), color: theme.portColor(.c2))
+                        legendDot(ChargerPort.c3.displayName(in: lang), color: theme.portColor(.c3))
+                        legendDot(ChargerPort.a.displayName(in: lang), color: theme.portColor(.a))
                     }
                     .font(.caption2)
                 }
             }
         }
         .padding(16)
-        .liquidGlass(cornerRadius: 24, tint: .cyan, tintOpacity: 0.08)
+        .liquidGlass(cornerRadius: 24, tint: theme.accent, tintOpacity: 0.08)
     }
 
     private var peakPower: Double {
@@ -148,10 +159,13 @@ struct PowerChartView: View {
         } label: {
             Text(title)
                 .font(.caption2.weight(.semibold))
-                .foregroundColor(active ? .white : .white.opacity(0.62))
+                .foregroundColor(active ? (theme.isDark ? .white : .white) : theme.textSecondary)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 5)
-                .background(active ? Color.cyan.opacity(0.40) : Color.clear, in: Capsule())
+                .background(
+                    active ? theme.accent.opacity(theme.isDark ? 0.45 : 0.85) : Color.clear,
+                    in: Capsule()
+                )
         }
         .buttonStyle(.plain)
     }
@@ -159,7 +173,7 @@ struct PowerChartView: View {
     private func legendDot(_ title: String, color: Color) -> some View {
         HStack(spacing: 4) {
             Circle().fill(color).frame(width: 7, height: 7)
-            Text(title).foregroundColor(.white.opacity(0.74))
+            Text(title).foregroundColor(theme.textSecondary)
         }
     }
 }
