@@ -144,11 +144,13 @@ struct DeviceSetupView: View {
                         case .connecting(let statusText):
                             HStack(spacing: 8) {
                                 ProgressView()
+                                    .controlSize(.small)
                                     .tint(.cyan)
-                                    .scaleEffect(0.85)
                                 Text(statusText)
                                     .font(.caption.weight(.medium))
                                     .foregroundColor(.cyan)
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.85)
                                 Spacer()
                             }
                             .padding(.horizontal, 12)
@@ -187,15 +189,27 @@ struct DeviceSetupView: View {
 
                         AdaptiveGlassContainer(spacing: 10) {
                             HStack(spacing: 10) {
-                                Button {
-                                    viewModel.saveCredentials(name: nameInput, mac: macInput, token: tokenInput)
-                                } label: {
-                                    Label(lang.text("Lưu cấu hình", en: "Save"), systemImage: "checkmark.shield.fill")
-                                        .font(.caption.weight(.semibold))
-                                        .lineLimit(1)
-                                        .frame(maxWidth: .infinity)
+                                if viewModel.phase.isBusy {
+                                    Button {
+                                        viewModel.cancelConnection()
+                                    } label: {
+                                        Label(lang.text("Huỷ kết nối", en: "Cancel"), systemImage: "xmark.circle.fill")
+                                            .font(.caption.weight(.semibold))
+                                            .lineLimit(1)
+                                            .frame(maxWidth: .infinity, minHeight: 20)
+                                    }
+                                    .adaptiveGlassButton(tint: .red, prominent: false)
+                                } else {
+                                    Button {
+                                        viewModel.saveCredentials(name: nameInput, mac: macInput, token: tokenInput)
+                                    } label: {
+                                        Label(lang.text("Lưu cấu hình", en: "Save"), systemImage: "checkmark.shield.fill")
+                                            .font(.caption.weight(.semibold))
+                                            .lineLimit(1)
+                                            .frame(maxWidth: .infinity, minHeight: 20)
+                                    }
+                                    .adaptiveGlassButton(tint: .cyan, prominent: false)
                                 }
-                                .adaptiveGlassButton(tint: .cyan, prominent: false)
 
                                 if viewModel.phase.isConnected {
                                     Button {
@@ -204,20 +218,21 @@ struct DeviceSetupView: View {
                                         Label(lang.text("Ngắt kết nối", en: "Disconnect"), systemImage: "bolt.slash.fill")
                                             .font(.caption.weight(.semibold))
                                             .lineLimit(1)
-                                            .frame(maxWidth: .infinity)
+                                            .frame(maxWidth: .infinity, minHeight: 20)
                                     }
                                     .adaptiveGlassButton(tint: .red, prominent: true)
                                 } else if viewModel.phase.isBusy {
                                     Button {} label: {
                                         HStack(spacing: 6) {
                                             ProgressView()
+                                                .controlSize(.small)
                                                 .tint(.white)
-                                                .scaleEffect(0.8)
+                                                .frame(width: 14, height: 14)
                                             Text(lang.text("Đang kết nối...", en: "Connecting..."))
                                                 .font(.caption.weight(.semibold))
                                                 .lineLimit(1)
                                         }
-                                        .frame(maxWidth: .infinity)
+                                        .frame(maxWidth: .infinity, minHeight: 20)
                                     }
                                     .adaptiveGlassButton(tint: .cyan, prominent: false)
                                     .disabled(true)
@@ -229,7 +244,7 @@ struct DeviceSetupView: View {
                                         Label(lang.text("Kết nối ngay", en: "Connect Now"), systemImage: "bolt.horizontal.fill")
                                             .font(.caption.weight(.semibold))
                                             .lineLimit(1)
-                                            .frame(maxWidth: .infinity)
+                                            .frame(maxWidth: .infinity, minHeight: 20)
                                     }
                                     .adaptiveGlassButton(tint: .green, prominent: true)
                                     .disabled(tokenInput.trimmingCharacters(in: .whitespacesAndNewlines).count < 24)

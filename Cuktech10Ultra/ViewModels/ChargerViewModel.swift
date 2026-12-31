@@ -265,9 +265,9 @@ public final class ChargerViewModel: ObservableObject {
             guard !Task.isCancelled else { return }
 
             if isAuto {
-                self.phase = .connecting(self.t("Đang tự động kết nối...", en: "Auto-connecting..."))
+                self.phase = .connecting(self.t("Đang tự động kết nối củ sạc...", en: "Auto-connecting to charger..."))
             } else {
-                self.phase = .connecting(self.t("Đang tìm và bắt tay StandardAuth...", en: "Searching & running StandardAuth..."))
+                self.phase = .connecting(self.t("Đang tìm và xác thực củ sạc...", en: "Searching & authenticating charger..."))
                 self.showToast(self.t("Đang kết nối tới \(self.displayChargerName)...", en: "Connecting to \(self.displayChargerName)..."))
             }
 
@@ -293,6 +293,19 @@ public final class ChargerViewModel: ObservableObject {
                     self.showToast(self.t("Kết nối thất bại", en: "Connection failed"))
                 }
             }
+        }
+    }
+
+    public func cancelConnection() {
+        userManuallyDisconnected = true
+        connectTask?.cancel()
+        connectTask = nil
+        foregroundCheckTask?.cancel()
+        foregroundCheckTask = nil
+        Task {
+            await disconnectInternal()
+            phase = .disconnected
+            showToast(t("Đã huỷ kết nối củ sạc", en: "Connection cancelled"))
         }
     }
 

@@ -11,7 +11,7 @@ public enum CuktechClientError: Error, LocalizedError {
         case .notConnected:
             return "Chưa kết nối tới củ sạc Cuktech 10 Ultra."
         case .authRejected(let hex):
-            return "Củ sạc từ chối đăng nhập StandardAuth (mã \(hex)). Kiểm tra lại 12-byte BLE Token."
+            return "Củ sạc từ chối xác thực BLE (mã \(hex)). Vui lòng kiểm tra lại BLE Token."
         case .requestTimeout(let tid):
             return "Quá thời gian chờ phản hồi lệnh MIoT Spec (tid=\(tid))."
         case .invalidParameter(let msg):

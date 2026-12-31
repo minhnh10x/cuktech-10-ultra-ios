@@ -177,18 +177,33 @@ struct DashboardView: View {
                 }
                 .adaptiveGlassButton(tint: .red, prominent: false)
             } else if viewModel.phase.isBusy {
-                HStack(spacing: 10) {
-                    ProgressView()
-                        .tint(.cyan)
-                    if case .connecting(let msg) = viewModel.phase {
-                        Text(msg)
-                            .font(.caption.weight(.medium))
-                            .foregroundColor(.white.opacity(0.85))
+                VStack(spacing: 10) {
+                    HStack(spacing: 8) {
+                        ProgressView()
+                            .controlSize(.small)
+                            .tint(.cyan)
+                        if case .connecting(let msg) = viewModel.phase {
+                            Text(msg)
+                                .font(.caption.weight(.medium))
+                                .foregroundColor(.white.opacity(0.85))
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.85)
+                        }
                     }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 10)
+                    .padding(.horizontal, 14)
+                    .liquidGlassCapsule(tint: .cyan, tintOpacity: 0.14)
+
+                    Button {
+                        viewModel.cancelConnection()
+                    } label: {
+                        Label(lang.text("Ngừng kết nối", en: "Cancel Connection"), systemImage: "xmark.circle.fill")
+                            .font(.subheadline.weight(.semibold))
+                            .frame(maxWidth: .infinity)
+                    }
+                    .adaptiveGlassButton(tint: .red, prominent: false)
                 }
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 12)
-                .liquidGlassCapsule(tint: .cyan, tintOpacity: 0.14)
             } else {
                 Button {
                     if viewModel.hasConfiguredToken {
