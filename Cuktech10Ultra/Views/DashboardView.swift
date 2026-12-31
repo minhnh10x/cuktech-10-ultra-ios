@@ -16,73 +16,72 @@ struct DashboardView: View {
     ]
 
     var body: some View {
-        NavigationStack {
-            ZStack {
-                LiquidAmbientCanvas(intensity: min(1.0, viewModel.state.totalPowerW / 120.0))
+        ZStack {
+            LiquidAmbientCanvas()
 
-                ScrollView(showsIndicators: false) {
-                    VStack(spacing: 16) {
-                        LiquidPageTitle(title: viewModel.displayChargerName)
+            ScrollView(showsIndicators: false) {
+                VStack(spacing: 16) {
+                    LiquidPageTitle(title: viewModel.displayChargerName)
 
-                        heroPowerCard
+                    heroPowerCard
 
-                        if viewModel.state.connected && viewModel.state.needsWatchdogFirmwareUpdate {
-                            firmwareSafetyBanner
-                        }
+                    if viewModel.state.connected && viewModel.state.needsWatchdogFirmwareUpdate {
+                        firmwareSafetyBanner
+                    }
 
-                        if case .error(let msg) = viewModel.phase {
-                            errorBanner(msg)
-                        }
+                    if case .error(let msg) = viewModel.phase {
+                        errorBanner(msg)
+                    }
 
-                        if !viewModel.phase.isConnected && !viewModel.hasConfiguredToken {
-                            onboardingGlassCard
-                        }
+                    if !viewModel.phase.isConnected && !viewModel.hasConfiguredToken {
+                        onboardingGlassCard
+                    }
 
-                        LiquidSectionHeader(
-                            title: lang.text("4 cổng sạc thời gian thực", en: "4 Real-Time Charging Ports"),
-                            icon: "bolt.batteryblock.fill"
-                        )
+                    LiquidSectionHeader(
+                        title: lang.text("4 cổng sạc thời gian thực", en: "4 Real-Time Charging Ports"),
+                        icon: "bolt.batteryblock.fill"
+                    )
 
-                        AdaptiveGlassContainer(spacing: 12) {
-                            LazyVGrid(columns: columns, spacing: 12) {
-                                ForEach(ChargerPort.allCases) { port in
-                                    let telemetry = viewModel.state.ports[port] ?? PortTelemetry(port: port)
-                                    PortCardView(
-                                        telemetry: telemetry,
-                                        isConnected: viewModel.phase.isConnected,
-                                        isBusy: viewModel.isPerformingCommand,
-                                        onToggle: { enabled in
-                                            viewModel.setPortEnabled(port, enabled: enabled)
-                                        },
-                                        onTapTimer: {
-                                            timerTargetPort = port
-                                        }
-                                    )
-                                }
+                    AdaptiveGlassContainer(spacing: 12) {
+                        LazyVGrid(columns: columns, spacing: 12) {
+                            ForEach(ChargerPort.allCases) { port in
+                                let telemetry = viewModel.state.ports[port] ?? PortTelemetry(port: port)
+                                PortCardView(
+                                    telemetry: telemetry,
+                                    isConnected: viewModel.phase.isConnected,
+                                    isBusy: viewModel.isPerformingCommand,
+                                    onToggle: { enabled in
+                                        viewModel.setPortEnabled(port, enabled: enabled)
+                                    },
+                                    onTapTimer: {
+                                        timerTargetPort = port
+                                    }
+                                )
                             }
                         }
+                    }
 
-                        PowerChartView(samples: viewModel.powerHistory)
-                    }
-                    .padding(.horizontal, 16)
-                    .padding(.top, 6)
-                    .padding(.bottom, 28)
+                    trickleChargingCard
+
+                    PowerChartView(samples: viewModel.powerHistory)
                 }
+                .padding(.horizontal, 16)
+                .padding(.top, 6)
+                .padding(.bottom, 28)
             }
-            .toolbar(.hidden, for: .navigationBar)
-            .sheet(item: $timerTargetPort) { port in
-                PortTimerSheet(
-                    port: port,
-                    currentMinutes: viewModel.state.ports[port]?.delayMinutes ?? 0,
-                    language: viewModel.appLanguage,
-                    onSave: { minutes in
-                        viewModel.setPortTimer(port, minutes: minutes)
-                        timerTargetPort = nil
-                    }
-                )
-                .presentationDetents([.height(430)])
-                .presentationDragIndicator(.visible)
-            }
+        }
+        .sheet(item: $timerTargetPort) { port in
+            PortTimerSheet(
+                port: port,
+                currentMinutes: viewModel.state.ports[port]?.delayMinutes ?? 0,
+                language: viewModel.appLanguage,
+                onSave: { minutes in
+                    viewModel.setPortTimer(port, minutes: minutes)
+                    timerTargetPort = nil
+                }
+            )
+            .presentationDetents([.height(390)])
+            .presentationDragIndicator(.visible)
         }
     }
 
@@ -154,8 +153,7 @@ struct DashboardView: View {
                             style: StrokeStyle(lineWidth: 10, lineCap: .round)
                         )
                         .rotationEffect(.degrees(-90))
-                        .shadow(color: Color.cyan.opacity(0.6), radius: 8)
-                        .animation(.easeOut(duration: 0.35), value: progress)
+                        .animation(.easeOut(duration: 0.28), value: progress)
 
                     VStack(spacing: 2) {
                         Text("\(Int((progress * 100).rounded()))%")
@@ -169,44 +167,31 @@ struct DashboardView: View {
                 .frame(width: 88, height: 88)
             }
 
-            // Native iOS 26 .buttonStyle(.glass) / .glassProminent action buttons
             if viewModel.phase.isConnected {
-                VStack(spacing: 10) {
-                    Button {
-                        viewModel.disconnect()
-                    } label: {
-                        Label(lang.text("Ngắt kết nối BLE", en: "Disconnect BLE"), systemImage: "bolt.slash.fill")
-                            .font(.subheadline.weight(.semibold))
-                            .frame(maxWidth: .infinity)
-                    }
-                    .adaptiveGlassButton(tint: .red, prominent: false)
-
-                    AdaptiveGlassContainer(spacing: 10) {
-                        HStack(spacing: 10) {
-                            Button {
-                                viewModel.refreshAll()
-                            } label: {
-                                Label(lang.text("Đồng bộ dữ liệu", en: "Sync Data"), systemImage: "arrow.clockwise")
-                                    .font(.caption.weight(.semibold))
-                                    .lineLimit(1)
-                                    .minimumScaleFactor(0.85)
-                                    .frame(maxWidth: .infinity)
-                            }
-                            .adaptiveGlassButton(tint: .cyan, prominent: false)
-                            .disabled(viewModel.isPerformingCommand)
-
-                            Button {
-                                viewModel.resetSessionEnergy()
-                            } label: {
-                                Label(lang.text("Đặt lại dữ liệu", en: "Reset Data"), systemImage: "arrow.counterclockwise")
-                                    .font(.caption.weight(.semibold))
-                                    .lineLimit(1)
-                                    .minimumScaleFactor(0.85)
-                                    .frame(maxWidth: .infinity)
-                            }
-                            .adaptiveGlassButton(tint: .orange, prominent: false)
-                            .disabled(viewModel.isPerformingCommand)
+                AdaptiveGlassContainer(spacing: 10) {
+                    HStack(spacing: 10) {
+                        Button {
+                            viewModel.refreshAll()
+                        } label: {
+                            Label(lang.text("Đồng bộ dữ liệu", en: "Sync Data"), systemImage: "arrow.clockwise")
+                                .font(.subheadline.weight(.semibold))
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.82)
+                                .frame(maxWidth: .infinity)
                         }
+                        .adaptiveGlassButton(tint: .cyan, prominent: false)
+                        .disabled(viewModel.isPerformingCommand)
+
+                        Button {
+                            viewModel.disconnect()
+                        } label: {
+                            Label(lang.text("Ngắt kết nối", en: "Disconnect"), systemImage: "bolt.slash.fill")
+                                .font(.subheadline.weight(.semibold))
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.82)
+                                .frame(maxWidth: .infinity)
+                        }
+                        .adaptiveGlassButton(tint: .red, prominent: false)
                     }
                 }
             } else if viewModel.phase.isBusy {
@@ -244,6 +229,65 @@ struct DashboardView: View {
         }
         .padding(18)
         .liquidGlass(cornerRadius: 28, tint: .cyan, tintOpacity: 0.10, highlighted: viewModel.phase.isConnected)
+    }
+
+    private var trickleChargingCard: some View {
+        let isOn = viewModel.state.usbAAlwaysOn
+        return HStack(spacing: 12) {
+            Image(systemName: "drop.fill")
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundColor(isOn ? ChargerPort.a.accentColor : .white.opacity(0.60))
+                .frame(width: 38, height: 38)
+                .background(
+                    isOn ? ChargerPort.a.accentColor.opacity(0.22) : Color.white.opacity(0.07),
+                    in: Circle()
+                )
+                .overlay(
+                    Circle().strokeBorder(
+                        isOn ? ChargerPort.a.accentColor.opacity(0.45) : Color.white.opacity(0.14),
+                        lineWidth: 0.8
+                    )
+                )
+
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: 6) {
+                    Text(lang.text("Sạc nhỏ giọt", en: "Trickle Charging"))
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundColor(.white)
+                    Text(ChargerPort.a.displayName(in: lang))
+                        .font(.system(size: 10, weight: .bold))
+                        .foregroundColor(ChargerPort.a.accentColor)
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 2)
+                        .background(ChargerPort.a.accentColor.opacity(0.18), in: Capsule())
+                }
+                Text(lang.text(
+                    "Duy trì nguồn 4 giờ cho tai nghe, đồng hồ thông minh",
+                    en: "Keep Port A active for 4 hours for earbuds & watches"
+                ))
+                    .font(.caption2)
+                    .foregroundColor(.white.opacity(0.64))
+                    .lineLimit(2)
+            }
+
+            Spacer(minLength: 6)
+
+            Toggle("", isOn: Binding(
+                get: { viewModel.state.usbAAlwaysOn },
+                set: { viewModel.setUSBAAlwaysOn($0) }
+            ))
+            .labelsHidden()
+            .tint(ChargerPort.a.accentColor)
+            .disabled(!viewModel.phase.isConnected || viewModel.isPerformingCommand)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+        .liquidGlass(
+            cornerRadius: 22,
+            tint: ChargerPort.a.accentColor,
+            tintOpacity: isOn ? 0.14 : 0.06,
+            highlighted: isOn
+        )
     }
 
     private var firmwareSafetyBanner: some View {
@@ -309,7 +353,7 @@ struct DashboardView: View {
     }
 }
 
-// MARK: - Port Timer Picker Sheet (Minute-by-minute dual wheel matching Mi Home)
+// MARK: - Port Timer Picker Sheet (Lightweight, 120fps presentation without NavigationStack)
 
 struct PortTimerSheet: View {
     let port: ChargerPort
@@ -321,6 +365,9 @@ struct PortTimerSheet: View {
     @State private var selectedHours: Int
     @State private var selectedMinutes: Int
     @State private var wheelSyncID: Int = 0
+
+    private static let hourLabels: [String] = (0..<24).map { String(format: "%02d", $0) }
+    private static let minuteLabels: [String] = (0..<60).map { String(format: "%02d", $0) }
 
     private var presets: [(label: String, minutes: Int)] {
         if language == .english {
@@ -372,131 +419,148 @@ struct PortTimerSheet: View {
     }
 
     var body: some View {
-        NavigationStack {
-            ZStack {
-                LiquidAmbientCanvas(intensity: 0.35)
+        ZStack {
+            LinearGradient(
+                colors: [
+                    Color(red: 0.05, green: 0.09, blue: 0.16),
+                    Color(red: 0.02, green: 0.04, blue: 0.08),
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .ignoresSafeArea()
 
-                VStack(spacing: 12) {
-                    VStack(spacing: 10) {
-                        HStack {
-                            Text(language.text("Thời gian tự ngắt", en: "Auto Power-Off Time"))
-                                .font(.subheadline)
-                                .foregroundColor(.white.opacity(0.76))
-                            Spacer()
-                            Text(CuktechCodec.formatTimerVerbose(totalMinutes, in: language))
-                                .font(.subheadline.weight(.bold).monospacedDigit())
-                                .foregroundColor(totalMinutes > 0 ? .cyan : .white.opacity(0.60))
-                        }
+            VStack(spacing: 14) {
+                // Lightweight custom header (avoids NavigationStack presentation lag)
+                HStack(spacing: 8) {
+                    Circle()
+                        .fill(port.accentColor)
+                        .frame(width: 9, height: 9)
+                    Text(language.text(
+                        "Hẹn giờ \(port.displayName(in: language))",
+                        en: "\(port.displayName(in: language)) Timer"
+                    ))
+                        .font(.headline.weight(.bold))
+                        .foregroundColor(.white)
+                    Spacer()
+                    Text(CuktechCodec.formatTimerVerbose(totalMinutes, in: language))
+                        .font(.caption.weight(.bold).monospacedDigit())
+                        .foregroundColor(totalMinutes > 0 ? port.accentColor : .white.opacity(0.60))
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 5)
+                        .background(
+                            totalMinutes > 0 ? port.accentColor.opacity(0.18) : Color.white.opacity(0.08),
+                            in: Capsule()
+                        )
+                }
+                .padding(.top, 16)
 
-                        // Dual wheel pickers bounded strictly so UIPickerView never steals taps from presets below
-                        HStack(spacing: 0) {
-                            HStack(spacing: 2) {
-                                Picker(language.text("Giờ", en: "Hours"), selection: $selectedHours) {
-                                    ForEach(0..<24, id: \.self) { hour in
-                                        Text(String(format: "%02d", hour))
-                                            .font(.title2.weight(.semibold).monospacedDigit())
-                                            .foregroundColor(.white)
-                                            .tag(hour)
-                                    }
-                                }
-                                .pickerStyle(.wheel)
-                                .frame(maxWidth: .infinity)
-                                .clipped()
-
-                                Text(language.text("giờ", en: "h"))
-                                    .font(.subheadline.weight(.semibold))
-                                    .foregroundColor(.cyan)
-                                    .fixedSize()
-                                    .padding(.trailing, 8)
-                            }
-
-                            HStack(spacing: 2) {
-                                Picker(language.text("Phút", en: "Minutes"), selection: $selectedMinutes) {
-                                    ForEach(0..<60, id: \.self) { minute in
-                                        Text(String(format: "%02d", minute))
-                                            .font(.title2.weight(.semibold).monospacedDigit())
-                                            .foregroundColor(.white)
-                                            .tag(minute)
-                                    }
-                                }
-                                .pickerStyle(.wheel)
-                                .frame(maxWidth: .infinity)
-                                .clipped()
-
-                                Text(language.text("phút", en: "min"))
-                                    .font(.subheadline.weight(.semibold))
-                                    .foregroundColor(.cyan)
-                                    .fixedSize()
-                                    .padding(.trailing, 4)
-                            }
-                        }
-                        .id("timer-wheel-\(wheelSyncID)")
-                        .frame(height: 140)
-                        .clipped()
-                        .contentShape(Rectangle())
-                        .zIndex(0)
-
-                        // Quick preset buttons (explicit hit area & higher zIndex above UIPickerView)
-                        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 4), spacing: 8) {
-                            ForEach(presets, id: \.minutes) { preset in
-                                let isSelected = totalMinutes == preset.minutes
-                                Button {
-                                    applyPreset(preset.minutes)
-                                } label: {
-                                    Text(preset.label)
-                                        .font(.caption.weight(.semibold))
-                                        .lineLimit(1)
+                VStack(spacing: 10) {
+                    // Dual wheel pickers bounded strictly so UIPickerView never steals taps from presets
+                    HStack(spacing: 0) {
+                        HStack(spacing: 2) {
+                            Picker(language.text("Giờ", en: "Hours"), selection: $selectedHours) {
+                                ForEach(0..<24, id: \.self) { hour in
+                                    Text(Self.hourLabels[hour])
+                                        .font(.title2.weight(.semibold).monospacedDigit())
                                         .foregroundColor(.white)
-                                        .frame(maxWidth: .infinity)
-                                        .padding(.vertical, 9)
-                                        .background(
-                                            isSelected ? Color.cyan.opacity(0.45) : Color.white.opacity(0.10),
-                                            in: Capsule()
-                                        )
-                                        .overlay(
-                                            Capsule().strokeBorder(
-                                                isSelected ? Color.cyan.opacity(0.90) : Color.white.opacity(0.22),
-                                                lineWidth: 0.9
-                                            )
-                                        )
-                                        .contentShape(Capsule())
+                                        .tag(hour)
                                 }
-                                .buttonStyle(.plain)
                             }
+                            .pickerStyle(.wheel)
+                            .frame(maxWidth: .infinity)
+                            .clipped()
+
+                            Text(language.text("giờ", en: "h"))
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundColor(.cyan)
+                                .fixedSize()
+                                .padding(.trailing, 8)
                         }
-                        .zIndex(10)
+
+                        HStack(spacing: 2) {
+                            Picker(language.text("Phút", en: "Minutes"), selection: $selectedMinutes) {
+                                ForEach(0..<60, id: \.self) { minute in
+                                    Text(Self.minuteLabels[minute])
+                                        .font(.title2.weight(.semibold).monospacedDigit())
+                                        .foregroundColor(.white)
+                                        .tag(minute)
+                                }
+                            }
+                            .pickerStyle(.wheel)
+                            .frame(maxWidth: .infinity)
+                            .clipped()
+
+                            Text(language.text("phút", en: "min"))
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundColor(.cyan)
+                                .fixedSize()
+                                .padding(.trailing, 4)
+                        }
                     }
-                    .padding(14)
-                    .liquidGlass(cornerRadius: 24, tint: .cyan, tintOpacity: 0.08)
+                    .id("timer-wheel-\(wheelSyncID)")
+                    .frame(height: 136)
+                    .clipped()
+                    .contentShape(Rectangle())
+                    .zIndex(0)
 
-                    AdaptiveGlassContainer(spacing: 12) {
-                        HStack(spacing: 12) {
+                    // Quick preset buttons (explicit hit area & higher zIndex above UIPickerView)
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 4), spacing: 8) {
+                        ForEach(presets, id: \.minutes) { preset in
+                            let isSelected = totalMinutes == preset.minutes
                             Button {
-                                dismiss()
+                                applyPreset(preset.minutes)
                             } label: {
-                                Text(language.text("Hủy", en: "Cancel"))
-                                    .font(.subheadline.weight(.semibold))
+                                Text(preset.label)
+                                    .font(.caption.weight(.semibold))
+                                    .lineLimit(1)
+                                    .foregroundColor(.white)
                                     .frame(maxWidth: .infinity)
+                                    .padding(.vertical, 9)
+                                    .background(
+                                        isSelected ? Color.cyan.opacity(0.45) : Color.white.opacity(0.10),
+                                        in: Capsule()
+                                    )
+                                    .overlay(
+                                        Capsule().strokeBorder(
+                                            isSelected ? Color.cyan.opacity(0.90) : Color.white.opacity(0.22),
+                                            lineWidth: 0.9
+                                        )
+                                    )
+                                    .contentShape(Capsule())
                             }
-                            .adaptiveGlassButton(tint: .white, prominent: false)
-
-                            Button {
-                                onSave(totalMinutes)
-                            } label: {
-                                Text(language.text("Lưu hẹn giờ", en: "Save Timer"))
-                                    .font(.subheadline.weight(.semibold))
-                                    .frame(maxWidth: .infinity)
-                            }
-                            .adaptiveGlassButton(tint: .cyan, prominent: true)
+                            .buttonStyle(.plain)
                         }
+                    }
+                    .zIndex(10)
+                }
+                .padding(14)
+                .liquidGlass(cornerRadius: 24, tint: .cyan, tintOpacity: 0.08)
+
+                AdaptiveGlassContainer(spacing: 12) {
+                    HStack(spacing: 12) {
+                        Button {
+                            dismiss()
+                        } label: {
+                            Text(language.text("Hủy", en: "Cancel"))
+                                .font(.subheadline.weight(.semibold))
+                                .frame(maxWidth: .infinity)
+                        }
+                        .adaptiveGlassButton(tint: .white, prominent: false)
+
+                        Button {
+                            onSave(totalMinutes)
+                        } label: {
+                            Text(language.text("Lưu hẹn giờ", en: "Save Timer"))
+                                .font(.subheadline.weight(.semibold))
+                                .frame(maxWidth: .infinity)
+                        }
+                        .adaptiveGlassButton(tint: .cyan, prominent: true)
                     }
                 }
-                .padding(.horizontal, 16)
-                .padding(.top, 8)
-                .padding(.bottom, 12)
             }
-            .navigationTitle(language.text("Hẹn giờ \(port.displayName(in: language))", en: "\(port.displayName(in: language)) Timer"))
-            .navigationBarTitleDisplayMode(.inline)
+            .padding(.horizontal, 16)
+            .padding(.bottom, 12)
         }
     }
 }

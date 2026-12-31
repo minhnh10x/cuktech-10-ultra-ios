@@ -123,6 +123,20 @@ public enum ChargerPort: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
+public struct ScenePortSlot: Equatable, Hashable, Sendable {
+    public let portLabel: String
+    public let wattage: String?
+    public let deviceIcon: String
+    public let port: ChargerPort
+
+    public init(portLabel: String, wattage: String? = nil, deviceIcon: String, port: ChargerPort) {
+        self.portLabel = portLabel
+        self.wattage = wattage
+        self.deviceIcon = deviceIcon
+        self.port = port
+    }
+}
+
 public enum SceneMode: UInt8, CaseIterable, Identifiable, Sendable {
     case aiSmart = 1
     case digitalEco = 2
@@ -138,7 +152,7 @@ public enum SceneMode: UInt8, CaseIterable, Identifiable, Sendable {
     public func title(in language: AppLanguage) -> String {
         switch self {
         case .aiSmart: return language.text("Chế độ AI", en: "AI Mode")
-        case .digitalEco: return language.text("Chế độ Đa thiết bị (Hybrid)", en: "Hybrid Mode")
+        case .digitalEco: return language.text("Đa thiết bị (Hybrid)", en: "Hybrid Mode")
         case .turboSingle: return language.text("Ưu tiên 1 Laptop", en: "Single Laptop")
         case .balanced: return language.text("Sạc 2 Laptop cân bằng", en: "Dual Laptops")
         }
@@ -152,64 +166,83 @@ public enum SceneMode: UInt8, CaseIterable, Identifiable, Sendable {
         switch self {
         case .aiSmart:
             return language.text(
-                "Tự động nhận diện thiết bị và điều chỉnh công suất đầu ra tối ưu, không cần cài đặt thủ công.",
-                en: "Adapt to the device's requirements and dynamically adjust output power. No manual settings required."
+                "Tự động nhận diện thiết bị và điều chỉnh công suất đầu ra tối ưu theo thời gian thực.",
+                en: "Automatically detects connected devices and dynamically optimizes output power."
             )
         case .digitalEco:
             return language.text(
-                "Sạc nhanh đồng bộ nhiều thiết bị cùng lúc, cấp nguồn tối ưu cho trọn bộ hệ sinh thái.",
-                en: "Multi-device coordinated fast charging, one-click full power for the entire suite."
+                "Sạc nhanh đồng bộ cả bộ thiết bị làm việc hằng ngày.",
+                en: "Coordinated fast charging for your full daily device suite."
             )
         case .turboSingle:
             return language.text(
-                "Ưu tiên công suất cao nhất cho 1 laptop và tự động chia nguồn thông minh cho thiết bị khác.",
-                en: "Prioritize high-power charging for the laptop, and smartly co-charge other devices."
+                "Dồn công suất cao nhất cho 1 laptop, tự động chia nguồn cho cổng phụ.",
+                en: "Prioritizes peak power for one laptop while co-charging other devices."
             )
         case .balanced:
             return language.text(
-                "Phân bổ công suất cân bằng cho 2 laptop cùng lúc, đảm bảo cả hiệu suất sạc và tuổi thọ pin.",
-                en: "Balanced power supply for dual notebooks, ensuring both efficiency and battery life."
+                "Chia đều công suất cho 2 laptop, đảm bảo hiệu suất và tuổi thọ pin.",
+                en: "Balanced power split for dual laptops, protecting speed and battery life."
             )
         }
     }
 
-    public var allocationHighlights: [String] {
-        allocationHighlights(in: .vietnamese)
-    }
-
-    public func allocationHighlights(in language: AppLanguage) -> [String] {
+    /// Visual port allocation rows matching Mi Home's Scenarios diagrams.
+    public var allocationRows: [[ScenePortSlot]] {
         switch self {
         case .aiSmart:
             return []
         case .digitalEco:
-            return language == .english ? [
-                "C1 70W (Laptop) + C2 (Pad/Phone)",
-                "C1 70W (Laptop) + C2 (Pad) + C3 (Phone)",
-                "C1 70W + C2 (Phone) + C3 (Watch) + A (Earphones)",
-            ] : [
-                "C1 70W (Laptop) + C2 (Tablet/ĐT)",
-                "C1 70W + C2 (Tablet) + C3 (ĐT)",
-                "C1 70W + C2 (ĐT) + C3 (Đồng hồ) + A (Tai nghe)",
+            return [
+                [
+                    ScenePortSlot(portLabel: "C1", wattage: "70W", deviceIcon: "laptopcomputer", port: .c1),
+                    ScenePortSlot(portLabel: "C2", deviceIcon: "iphone", port: .c2),
+                ],
+                [
+                    ScenePortSlot(portLabel: "C1", wattage: "70W", deviceIcon: "laptopcomputer", port: .c1),
+                    ScenePortSlot(portLabel: "C2", deviceIcon: "ipad", port: .c2),
+                    ScenePortSlot(portLabel: "C3", deviceIcon: "iphone", port: .c3),
+                ],
+                [
+                    ScenePortSlot(portLabel: "C1", wattage: "70W", deviceIcon: "laptopcomputer", port: .c1),
+                    ScenePortSlot(portLabel: "C2", deviceIcon: "iphone", port: .c2),
+                    ScenePortSlot(portLabel: "C3", deviceIcon: "applewatch", port: .c3),
+                    ScenePortSlot(portLabel: "A", deviceIcon: "headphones", port: .a),
+                ],
             ]
         case .turboSingle:
-            return language == .english ? [
-                "C1 100W (Laptop) + C2 (Phone/Other)",
-                "C1/C2 100W (Laptop) + C3/A (Phone/Other)",
-                "C1 70W (Laptop) + C2 (Pad/Phone) + C3/A (Other)",
-            ] : [
-                "C1 100W (Laptop) + C2 (ĐT/Khác)",
-                "C1/C2 100W (Laptop) + C3/A (ĐT/Khác)",
-                "C1 70W (Laptop) + C2 (Tablet/ĐT) + C3/A",
+            return [
+                [
+                    ScenePortSlot(portLabel: "C1", wattage: "100W", deviceIcon: "laptopcomputer", port: .c1),
+                    ScenePortSlot(portLabel: "C2", deviceIcon: "iphone", port: .c2),
+                ],
+                [
+                    ScenePortSlot(portLabel: "C1/C2", wattage: "100W", deviceIcon: "laptopcomputer", port: .c1),
+                    ScenePortSlot(portLabel: "C3/A", deviceIcon: "iphone", port: .c3),
+                ],
+                [
+                    ScenePortSlot(portLabel: "C1", wattage: "70W", deviceIcon: "laptopcomputer", port: .c1),
+                    ScenePortSlot(portLabel: "C2", deviceIcon: "ipad", port: .c2),
+                    ScenePortSlot(portLabel: "C3/A", deviceIcon: "applewatch", port: .c3),
+                ],
             ]
         case .balanced:
-            return language == .english ? [
-                "C1 60W (Laptop) + C2 60W (Laptop)",
-                "C1 45W + C2 45W + C3 (Phone/Other)",
-                "C1 45W + C2 45W + C3 (Watch) + A (Earphones)",
-            ] : [
-                "C1 60W (Laptop) + C2 60W (Laptop)",
-                "C1 45W + C2 45W + C3 (ĐT/Khác)",
-                "C1 45W + C2 45W + C3 (Đồng hồ) + A (Tai nghe)",
+            return [
+                [
+                    ScenePortSlot(portLabel: "C1", wattage: "60W", deviceIcon: "laptopcomputer", port: .c1),
+                    ScenePortSlot(portLabel: "C2", wattage: "60W", deviceIcon: "laptopcomputer", port: .c2),
+                ],
+                [
+                    ScenePortSlot(portLabel: "C1", wattage: "45W", deviceIcon: "laptopcomputer", port: .c1),
+                    ScenePortSlot(portLabel: "C2", wattage: "45W", deviceIcon: "laptopcomputer", port: .c2),
+                    ScenePortSlot(portLabel: "C3", deviceIcon: "iphone", port: .c3),
+                ],
+                [
+                    ScenePortSlot(portLabel: "C1", wattage: "45W", deviceIcon: "laptopcomputer", port: .c1),
+                    ScenePortSlot(portLabel: "C2", wattage: "45W", deviceIcon: "laptopcomputer", port: .c2),
+                    ScenePortSlot(portLabel: "C3", deviceIcon: "applewatch", port: .c3),
+                    ScenePortSlot(portLabel: "A", deviceIcon: "headphones", port: .a),
+                ],
             ]
         }
     }
@@ -347,7 +380,6 @@ public struct ChargerState: Equatable, Sendable {
     public var serialNumber: String = ""
     public var firmwareRevision: String = ""
     public var connected: Bool = false
-    public var lastUpdated: Date?
 
     public var ports: [ChargerPort: PortTelemetry] = Dictionary(
         uniqueKeysWithValues: ChargerPort.allCases.map { ($0, PortTelemetry(port: $0)) }
@@ -381,7 +413,6 @@ public struct ChargerState: Equatable, Sendable {
 
     public mutating func applyProperty(_ prop: PropertyValue) {
         guard prop.code == 0, let value = prop.value else { return }
-        lastUpdated = Date()
 
         if prop.siid == CuktechConstants.siidDeviceInfo {
             switch prop.piid {

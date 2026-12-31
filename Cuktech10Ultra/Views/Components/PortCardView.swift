@@ -10,12 +10,7 @@ struct PortCardView: View {
     let onTapTimer: () -> Void
 
     private var accentColor: Color {
-        switch telemetry.port {
-        case .c1: return Color(red: 0.10, green: 0.84, blue: 1.0)
-        case .c2: return Color(red: 0.22, green: 0.92, blue: 0.68)
-        case .c3: return Color(red: 0.68, green: 0.56, blue: 1.0)
-        case .a:  return Color(red: 1.0, green: 0.68, blue: 0.22)
-        }
+        telemetry.port.accentColor
     }
 
     private var powerRatio: Double {
@@ -30,7 +25,6 @@ struct PortCardView: View {
                 Circle()
                     .fill(telemetry.isActive ? accentColor : (telemetry.enabled ? Color.white.opacity(0.28) : Color.red.opacity(0.85)))
                     .frame(width: 8, height: 8)
-                    .shadow(color: telemetry.isActive ? accentColor.opacity(0.9) : .clear, radius: 5)
 
                 Text(telemetry.port.displayName(in: lang))
                     .font(.subheadline.weight(.bold))
@@ -163,8 +157,7 @@ struct PortCardView: View {
                             )
                         )
                         .frame(width: max(telemetry.isActive ? 8 : 0, geo.size.width * powerRatio))
-                        .shadow(color: telemetry.isActive ? accentColor.opacity(0.7) : .clear, radius: 5)
-                        .animation(.easeOut(duration: 0.35), value: powerRatio)
+                        .animation(.easeOut(duration: 0.25), value: powerRatio)
                 }
             }
             .frame(height: 5.5)
@@ -176,7 +169,7 @@ struct PortCardView: View {
             tint: accentColor,
             tintOpacity: telemetry.isActive ? 0.14 : 0.06,
             highlighted: telemetry.isActive,
-            interactive: true
+            interactive: false
         )
     }
 

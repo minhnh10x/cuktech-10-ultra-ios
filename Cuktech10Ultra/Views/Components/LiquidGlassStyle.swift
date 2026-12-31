@@ -1,11 +1,8 @@
 import SwiftUI
 
-// MARK: - Ambient Refraction Canvas (provides deep chromatic light behind native iOS 26 Liquid Glass)
+// MARK: - Ambient Refraction Canvas (static GPU-cached mesh behind native iOS 26 Liquid Glass)
 
 struct LiquidAmbientCanvas: View {
-    var intensity: Double = 0.45
-    @State private var drift = false
-
     var body: some View {
         ZStack {
             LinearGradient(
@@ -18,62 +15,40 @@ struct LiquidAmbientCanvas: View {
                 endPoint: .bottomTrailing
             )
 
-            Circle()
-                .fill(
-                    RadialGradient(
-                        colors: [
-                            Color(red: 0.05, green: 0.78, blue: 1.0).opacity(0.30 + intensity * 0.22),
-                            Color(red: 0.05, green: 0.55, blue: 0.95).opacity(0.08),
-                            .clear,
-                        ],
-                        center: .center,
-                        startRadius: 10,
-                        endRadius: 240
-                    )
-                )
-                .frame(width: 440, height: 440)
-                .offset(x: drift ? -90 : -130, y: drift ? -240 : -290)
-                .blur(radius: 26)
+            RadialGradient(
+                colors: [
+                    Color(red: 0.05, green: 0.78, blue: 1.0).opacity(0.32),
+                    Color(red: 0.05, green: 0.55, blue: 0.95).opacity(0.08),
+                    .clear,
+                ],
+                center: UnitPoint(x: 0.18, y: 0.14),
+                startRadius: 10,
+                endRadius: 340
+            )
 
-            Circle()
-                .fill(
-                    RadialGradient(
-                        colors: [
-                            Color(red: 0.28, green: 0.42, blue: 1.0).opacity(0.26 + intensity * 0.14),
-                            Color(red: 0.45, green: 0.22, blue: 0.92).opacity(0.10),
-                            .clear,
-                        ],
-                        center: .center,
-                        startRadius: 10,
-                        endRadius: 240
-                    )
-                )
-                .frame(width: 420, height: 420)
-                .offset(x: drift ? 150 : 110, y: drift ? -20 : 40)
-                .blur(radius: 34)
+            RadialGradient(
+                colors: [
+                    Color(red: 0.28, green: 0.42, blue: 1.0).opacity(0.24),
+                    Color(red: 0.45, green: 0.22, blue: 0.92).opacity(0.07),
+                    .clear,
+                ],
+                center: UnitPoint(x: 0.88, y: 0.46),
+                startRadius: 10,
+                endRadius: 320
+            )
 
-            Circle()
-                .fill(
-                    RadialGradient(
-                        colors: [
-                            Color(red: 0.10, green: 0.86, blue: 0.74).opacity(0.20 + intensity * 0.14),
-                            .clear,
-                        ],
-                        center: .center,
-                        startRadius: 10,
-                        endRadius: 220
-                    )
-                )
-                .frame(width: 380, height: 380)
-                .offset(x: drift ? -60 : -10, y: drift ? 310 : 260)
-                .blur(radius: 36)
+            RadialGradient(
+                colors: [
+                    Color(red: 0.10, green: 0.86, blue: 0.74).opacity(0.18),
+                    .clear,
+                ],
+                center: UnitPoint(x: 0.32, y: 0.88),
+                startRadius: 10,
+                endRadius: 300
+            )
         }
+        .drawingGroup(opaque: true)
         .ignoresSafeArea()
-        .onAppear {
-            withAnimation(.easeInOut(duration: 9.0).repeatForever(autoreverses: true)) {
-                drift = true
-            }
-        }
     }
 }
 
@@ -315,5 +290,18 @@ struct LiquidSectionHeader: View {
         }
         .padding(.horizontal, 4)
         .padding(.top, 4)
+    }
+}
+
+// MARK: - Consistent Port Color Palette
+
+extension ChargerPort {
+    var accentColor: Color {
+        switch self {
+        case .c1: return Color(red: 0.10, green: 0.84, blue: 1.0)
+        case .c2: return Color(red: 0.22, green: 0.92, blue: 0.68)
+        case .c3: return Color(red: 0.68, green: 0.56, blue: 1.0)
+        case .a:  return Color(red: 1.0, green: 0.68, blue: 0.22)
+        }
     }
 }

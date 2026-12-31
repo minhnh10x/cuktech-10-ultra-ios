@@ -80,7 +80,15 @@ struct XiaomiQRLoginSheet: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                LiquidAmbientCanvas(intensity: 0.40)
+                LinearGradient(
+                    colors: [
+                        Color(red: 0.05, green: 0.09, blue: 0.16),
+                        Color(red: 0.03, green: 0.05, blue: 0.09),
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                .ignoresSafeArea()
 
                 ScrollView(showsIndicators: false) {
                     VStack(spacing: 16) {

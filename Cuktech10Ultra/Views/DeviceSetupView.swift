@@ -13,11 +13,10 @@ struct DeviceSetupView: View {
     private var lang: AppLanguage { viewModel.appLanguage }
 
     var body: some View {
-        NavigationStack {
-            ZStack {
-                LiquidAmbientCanvas(intensity: 0.42)
+        ZStack {
+            LiquidAmbientCanvas()
 
-                ScrollView(showsIndicators: false) {
+            ScrollView(showsIndicators: false) {
                 VStack(spacing: 16) {
                     LiquidPageTitle(title: lang.text("Kết nối thiết bị", en: "Device Setup"))
 
@@ -385,38 +384,35 @@ struct DeviceSetupView: View {
                 .padding(.top, 6)
                 .padding(.bottom, 28)
             }
-            }
-            .toolbar(.hidden, for: .navigationBar)
-            .onAppear {
+        }
+        .onAppear {
+            nameInput = viewModel.displayChargerName
+            macInput = viewModel.profile.mac
+            tokenInput = viewModel.bleTokenHex
+        }
+        .onChange(of: viewModel.profile.name) { _ in
+            nameInput = viewModel.displayChargerName
+        }
+        .onDisappear {
+            viewModel.stopScan()
+        }
+        .sheet(isPresented: $showQRLoginSheet) {
+            XiaomiQRLoginSheet(language: viewModel.appLanguage) { importedDevice in
+                viewModel.importFromCloudDevice(importedDevice)
                 nameInput = viewModel.displayChargerName
                 macInput = viewModel.profile.mac
                 tokenInput = viewModel.bleTokenHex
-            }
-            .onChange(of: viewModel.profile.name) { _ in
-                nameInput = viewModel.displayChargerName
-            }
-            .onDisappear {
-                viewModel.stopScan()
-            }
-            .sheet(isPresented: $showQRLoginSheet) {
-                XiaomiQRLoginSheet(language: viewModel.appLanguage) { importedDevice in
-                    viewModel.importFromCloudDevice(importedDevice)
-                    nameInput = viewModel.displayChargerName
-                    macInput = viewModel.profile.mac
-                    tokenInput = viewModel.bleTokenHex
-                    showQRLoginSheet = false
-                }
-            }
-            .alert(lang.text("Xóa thông tin đã lưu?", en: "Clear Saved Credentials?"), isPresented: $showClearConfirm) {
-                Button(lang.text("Hủy", en: "Cancel"), role: .cancel) {}
-                Button(lang.text("Xóa", en: "Clear"), role: .destructive) {
-                    viewModel.clearSavedCredentials()
-                    nameInput = viewModel.displayChargerName
-                    macInput = ""
-                    tokenInput = ""
-                }
+                showQRLoginSheet = false
             }
         }
-        .background(Color.clear)
+        .alert(lang.text("Xóa thông tin đã lưu?", en: "Clear Saved Credentials?"), isPresented: $showClearConfirm) {
+            Button(lang.text("Hủy", en: "Cancel"), role: .cancel) {}
+            Button(lang.text("Xóa", en: "Clear"), role: .destructive) {
+                viewModel.clearSavedCredentials()
+                nameInput = viewModel.displayChargerName
+                macInput = ""
+                tokenInput = ""
+            }
+        }
     }
 }

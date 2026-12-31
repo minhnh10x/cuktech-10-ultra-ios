@@ -58,7 +58,7 @@ public final class ChargerViewModel: ObservableObject {
     private var pollTask: Task<Void, Never>?
     private var toastTask: Task<Void, Never>?
 
-    private let maxHistorySamples = 90 // ~3-4 minutes of live rolling history
+    private let maxHistorySamples = 60 // ~2.5-3 minutes of live rolling history
 
     public init() {
         self.profile = ChargerStorage.shared.loadProfile()
@@ -265,10 +265,24 @@ public final class ChargerViewModel: ObservableObject {
     }
 
     private func applyIncomingState(_ updated: ChargerState) {
-        self.state = updated
-        if updated.connected {
+        if self.state != updated {
+            self.state = updated
+        }
+        guard updated.connected else { return }
+
+        let now = Date()
+        let shouldAppend: Bool
+        if let last = powerHistory.last {
+            let elapsed = now.timeIntervalSince(last.timestamp)
+            let powerDelta = abs(updated.totalPowerW - last.totalW)
+            shouldAppend = elapsed >= 2.5 || powerDelta >= 0.2
+        } else {
+            shouldAppend = true
+        }
+
+        if shouldAppend {
             let sample = PowerSample(
-                timestamp: Date(),
+                timestamp: now,
                 totalW: updated.totalPowerW,
                 c1W: updated.ports[.c1]?.powerW ?? 0,
                 c2W: updated.ports[.c2]?.powerW ?? 0,
@@ -340,8 +354,8 @@ public final class ChargerViewModel: ObservableObject {
 
     public func setUSBAAlwaysOn(_ enabled: Bool) {
         let msg = enabled
-            ? t("Sạc dòng nhỏ Cổng A: Bật (4 giờ)", en: "Port A Trickle Charging: On (4h)")
-            : t("Sạc dòng nhỏ Cổng A: Tắt", en: "Port A Trickle Charging: Off")
+            ? t("Sạc nhỏ giọt: Bật (4 giờ)", en: "Trickle Charging: On (4h)")
+            : t("Sạc nhỏ giọt: Tắt", en: "Trickle Charging: Off")
         runCommand(successMessage: msg) { client in
             try await client.setUSBAAlwaysOn(enabled)
         }
@@ -394,14 +408,6 @@ public final class ChargerViewModel: ObservableObject {
     public func resetFactorySettings() {
         runCommand(successMessage: t("Đã khôi phục cài đặt mặc định", en: "Factory settings restored")) { client in
             try await client.resetFactorySettings()
-        }
-    }
-
-    public func resetSessionEnergy() {
-        Task {
-            await client?.resetSessionEnergy()
-            powerHistory.removeAll()
-            showToast(t("Đã đặt lại bộ đếm Wh & biểu đồ", en: "Reset Wh counter & chart"))
         }
     }
 

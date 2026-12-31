@@ -49,7 +49,7 @@ struct PowerChartView: View {
                                 x: .value("Time", item.timestamp),
                                 y: .value("Total W", item.totalW)
                             )
-                            .interpolationMethod(.catmullRom)
+                            .interpolationMethod(.monotone)
                             .foregroundStyle(
                                 LinearGradient(
                                     colors: [Color.cyan.opacity(0.42), Color.blue.opacity(0.14), Color.cyan.opacity(0.01)],
@@ -62,7 +62,7 @@ struct PowerChartView: View {
                                 x: .value("Time", item.timestamp),
                                 y: .value("Total W", item.totalW)
                             )
-                            .interpolationMethod(.catmullRom)
+                            .interpolationMethod(.monotone)
                             .lineStyle(StrokeStyle(lineWidth: 2.6))
                             .foregroundStyle(
                                 LinearGradient(

@@ -507,14 +507,6 @@ public actor CuktechUltraClient {
         _ = try await refresh()
     }
 
-    public func resetSessionEnergy() async {
-        for port in ChargerPort.allCases {
-            state.ports[port]?.sessionEnergyWh = 0
-        }
-        lastEnergyTimestamp = Date()
-        await emitState()
-    }
-
     // MARK: - Helpers
 
     private func integrateSessionEnergy() {
