@@ -33,6 +33,7 @@ public final class ChargerStorage {
     private let profileKey = "cuktech_saved_profile_v1"
     private let appLanguageKey = "cuktech_app_language_v1"
     private let appAppearanceKey = "cuktech_app_appearance_v1"
+    private let appUIStyleKey = "cuktech_app_ui_style_v1"
     private let autoConnectKey = "cuktech_auto_connect_on_launch_v1"
 
     private init() {}
@@ -61,6 +62,18 @@ public final class ChargerStorage {
 
     public func saveAppAppearance(_ appearance: AppAppearance) {
         UserDefaults.standard.set(appearance.rawValue, forKey: appAppearanceKey)
+    }
+
+    public func loadAppUIStyle() -> AppUIStyle {
+        if let raw = UserDefaults.standard.string(forKey: appUIStyleKey),
+           let style = AppUIStyle(rawValue: raw) {
+            return style
+        }
+        return .liquidGlass
+    }
+
+    public func saveAppUIStyle(_ style: AppUIStyle) {
+        UserDefaults.standard.set(style.rawValue, forKey: appUIStyleKey)
     }
 
     public func loadAutoConnectOnLaunch() -> Bool {

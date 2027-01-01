@@ -5,12 +5,13 @@ import UIKit
 
 struct DashboardView: View {
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.appUIStyle) private var uiStyle
     @ObservedObject var viewModel: ChargerViewModel
     @Binding var selectedTab: Int
     @State private var timerTargetPort: ChargerPort?
 
     private var lang: AppLanguage { viewModel.appLanguage }
-    private var theme: LiquidTheme { LiquidTheme(colorScheme: colorScheme) }
+    private var theme: LiquidTheme { LiquidTheme(colorScheme: colorScheme, uiStyle: uiStyle) }
 
     private let columns = [
         GridItem(.flexible(), spacing: 12),
@@ -352,6 +353,7 @@ struct DashboardView: View {
 
 struct PortTimerSheet: View {
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.appUIStyle) private var uiStyle
 
     let port: ChargerPort
     let currentMinutes: Int
@@ -366,7 +368,7 @@ struct PortTimerSheet: View {
     private static let hourLabels: [String] = (0..<24).map { String(format: "%02d", $0) }
     private static let minuteLabels: [String] = (0..<60).map { String(format: "%02d", $0) }
 
-    private var theme: LiquidTheme { LiquidTheme(colorScheme: colorScheme) }
+    private var theme: LiquidTheme { LiquidTheme(colorScheme: colorScheme, uiStyle: uiStyle) }
 
     private var presets: [(label: String, minutes: Int)] {
         if language == .english {

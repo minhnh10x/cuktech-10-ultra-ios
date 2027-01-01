@@ -3,6 +3,7 @@ import SwiftUI
 struct PortCardView: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.appUIStyle) private var uiStyle
 
     let telemetry: PortTelemetry
     let isConnected: Bool
@@ -11,7 +12,7 @@ struct PortCardView: View {
     let onTapTimer: () -> Void
 
     private var theme: LiquidTheme {
-        LiquidTheme(colorScheme: colorScheme)
+        LiquidTheme(colorScheme: colorScheme, uiStyle: uiStyle)
     }
 
     private var accentColor: Color {

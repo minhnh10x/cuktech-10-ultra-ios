@@ -57,6 +57,11 @@ public final class ChargerViewModel: ObservableObject {
             ChargerStorage.shared.saveAppAppearance(appAppearance)
         }
     }
+    @Published public var appUIStyle: AppUIStyle {
+        didSet {
+            ChargerStorage.shared.saveAppUIStyle(appUIStyle)
+        }
+    }
     @Published public var autoConnectOnLaunch: Bool {
         didSet {
             ChargerStorage.shared.saveAutoConnectOnLaunch(autoConnectOnLaunch)
@@ -81,6 +86,7 @@ public final class ChargerViewModel: ObservableObject {
         self.bleTokenHex = ChargerStorage.shared.loadBLEToken()
         self.appLanguage = ChargerStorage.shared.loadAppLanguage()
         self.appAppearance = ChargerStorage.shared.loadAppAppearance()
+        self.appUIStyle = ChargerStorage.shared.loadAppUIStyle()
         self.autoConnectOnLaunch = ChargerStorage.shared.loadAutoConnectOnLaunch()
     }
 

@@ -1,57 +1,110 @@
 import SwiftUI
 
-// MARK: - Adaptive Light / Dark Liquid Glass Theme Tokens
+// MARK: - Adaptive Light / Dark + Liquid Glass / Material 3 Expressive Theme Tokens
 
 struct LiquidTheme {
     let colorScheme: ColorScheme
+    let uiStyle: AppUIStyle
+
+    init(colorScheme: ColorScheme, uiStyle: AppUIStyle = .liquidGlass) {
+        self.colorScheme = colorScheme
+        self.uiStyle = uiStyle
+    }
 
     var isDark: Bool { colorScheme == .dark }
+    var isFlat: Bool { uiStyle == .materialFlat }
 
     var textPrimary: Color {
-        isDark ? .white : Color(red: 0.07, green: 0.11, blue: 0.18)
+        isDark ? .white : Color(red: 0.08, green: 0.11, blue: 0.17)
     }
 
     var textSecondary: Color {
-        isDark ? Color.white.opacity(0.68) : Color(red: 0.24, green: 0.31, blue: 0.42)
+        isDark ? Color.white.opacity(0.68) : Color(red: 0.28, green: 0.34, blue: 0.44)
     }
 
     var textMuted: Color {
-        isDark ? Color.white.opacity(0.46) : Color(red: 0.42, green: 0.49, blue: 0.60)
+        isDark ? Color.white.opacity(0.46) : Color(red: 0.45, green: 0.51, blue: 0.60)
     }
 
     var accent: Color {
-        isDark ? Color(red: 0.10, green: 0.84, blue: 1.0) : Color(red: 0.00, green: 0.50, blue: 0.82)
+        if isFlat {
+            return isDark ? Color(red: 0.20, green: 0.66, blue: 0.98) : Color(red: 0.00, green: 0.45, blue: 0.84)
+        }
+        return isDark ? Color(red: 0.10, green: 0.84, blue: 1.00) : Color(red: 0.00, green: 0.50, blue: 0.82)
     }
 
     var surfaceFill: Color {
-        isDark ? Color.white.opacity(0.08) : Color(red: 0.06, green: 0.14, blue: 0.28).opacity(0.06)
+        if isFlat {
+            return isDark
+                ? Color(red: 0.16, green: 0.18, blue: 0.22)
+                : Color(red: 0.92, green: 0.935, blue: 0.965)
+        }
+        return isDark
+            ? Color.white.opacity(0.08)
+            : Color(red: 0.06, green: 0.14, blue: 0.28).opacity(0.06)
     }
 
     var surfaceSubtle: Color {
-        isDark ? Color.white.opacity(0.045) : Color(red: 0.06, green: 0.14, blue: 0.28).opacity(0.038)
+        if isFlat {
+            return isDark
+                ? Color(red: 0.14, green: 0.155, blue: 0.19)
+                : Color(red: 0.955, green: 0.965, blue: 0.985)
+        }
+        return isDark
+            ? Color.white.opacity(0.045)
+            : Color(red: 0.06, green: 0.14, blue: 0.28).opacity(0.038)
     }
 
     var surfaceBorder: Color {
-        isDark ? Color.white.opacity(0.16) : Color(red: 0.06, green: 0.14, blue: 0.28).opacity(0.13)
+        if isFlat {
+            return isDark ? Color.white.opacity(0.08) : Color.black.opacity(0.06)
+        }
+        return isDark
+            ? Color.white.opacity(0.16)
+            : Color(red: 0.06, green: 0.14, blue: 0.28).opacity(0.13)
     }
 
     var divider: Color {
-        isDark ? Color.white.opacity(0.10) : Color(red: 0.06, green: 0.14, blue: 0.28).opacity(0.10)
+        if isFlat {
+            return isDark ? Color.white.opacity(0.08) : Color.black.opacity(0.07)
+        }
+        return isDark
+            ? Color.white.opacity(0.10)
+            : Color(red: 0.06, green: 0.14, blue: 0.28).opacity(0.10)
+    }
+
+    var flatCanvasColor: Color {
+        isDark
+            ? Color(red: 0.065, green: 0.075, blue: 0.095)
+            : Color(red: 0.945, green: 0.955, blue: 0.975)
+    }
+
+    var flatCardColor: Color {
+        isDark
+            ? Color(red: 0.115, green: 0.128, blue: 0.158)
+            : Color.white
     }
 
     var greenStatus: Color {
-        isDark ? .green : Color(red: 0.08, green: 0.58, blue: 0.28)
+        isDark ? Color(red: 0.24, green: 0.86, blue: 0.48) : Color(red: 0.08, green: 0.56, blue: 0.28)
     }
 
     var orangeStatus: Color {
-        isDark ? .orange : Color(red: 0.84, green: 0.44, blue: 0.02)
+        isDark ? Color(red: 1.00, green: 0.66, blue: 0.22) : Color(red: 0.82, green: 0.42, blue: 0.02)
     }
 
     var redStatus: Color {
-        isDark ? .red : Color(red: 0.82, green: 0.16, blue: 0.20)
+        isDark ? Color(red: 1.00, green: 0.36, blue: 0.36) : Color(red: 0.80, green: 0.16, blue: 0.20)
     }
 
     var heroPowerGradient: LinearGradient {
+        if isFlat {
+            return LinearGradient(
+                colors: [textPrimary, textPrimary],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+        }
         if isDark {
             return LinearGradient(
                 colors: [.white, Color.cyan.opacity(0.88)],
@@ -68,6 +121,10 @@ struct LiquidTheme {
     }
 
     var sheetBackdrop: LinearGradient {
+        if isFlat {
+            let bg = flatCanvasColor
+            return LinearGradient(colors: [bg, bg], startPoint: .top, endPoint: .bottom)
+        }
         if isDark {
             return LinearGradient(
                 colors: [
@@ -94,107 +151,116 @@ struct LiquidTheme {
     }
 }
 
-// MARK: - Ambient Refraction Canvas (static GPU-cached mesh behind native iOS 26 Liquid Glass)
+// MARK: - Ambient Canvas (Liquid Glass ambient mesh OR crisp flat Material 3 tonal canvas)
 
 struct LiquidAmbientCanvas: View {
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.appUIStyle) private var uiStyle
 
     var body: some View {
-        ZStack {
-            if colorScheme == .dark {
-                LinearGradient(
-                    colors: [
-                        Color(red: 0.02, green: 0.04, blue: 0.09),
-                        Color(red: 0.03, green: 0.08, blue: 0.16),
-                        Color(red: 0.01, green: 0.02, blue: 0.05),
-                    ],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
+        if uiStyle == .materialFlat {
+            LiquidTheme(colorScheme: colorScheme, uiStyle: .materialFlat)
+                .flatCanvasColor
+                .ignoresSafeArea()
+        } else {
+            ZStack {
+                if colorScheme == .dark {
+                    LinearGradient(
+                        colors: [
+                            Color(red: 0.02, green: 0.04, blue: 0.09),
+                            Color(red: 0.03, green: 0.08, blue: 0.16),
+                            Color(red: 0.01, green: 0.02, blue: 0.05),
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
 
-                RadialGradient(
-                    colors: [
-                        Color(red: 0.05, green: 0.78, blue: 1.0).opacity(0.32),
-                        Color(red: 0.05, green: 0.55, blue: 0.95).opacity(0.08),
-                        .clear,
-                    ],
-                    center: UnitPoint(x: 0.18, y: 0.14),
-                    startRadius: 10,
-                    endRadius: 340
-                )
+                    RadialGradient(
+                        colors: [
+                            Color(red: 0.05, green: 0.78, blue: 1.0).opacity(0.32),
+                            Color(red: 0.05, green: 0.55, blue: 0.95).opacity(0.08),
+                            .clear,
+                        ],
+                        center: UnitPoint(x: 0.18, y: 0.14),
+                        startRadius: 10,
+                        endRadius: 340
+                    )
 
-                RadialGradient(
-                    colors: [
-                        Color(red: 0.28, green: 0.42, blue: 1.0).opacity(0.24),
-                        Color(red: 0.45, green: 0.22, blue: 0.92).opacity(0.07),
-                        .clear,
-                    ],
-                    center: UnitPoint(x: 0.88, y: 0.46),
-                    startRadius: 10,
-                    endRadius: 320
-                )
+                    RadialGradient(
+                        colors: [
+                            Color(red: 0.28, green: 0.42, blue: 1.0).opacity(0.24),
+                            Color(red: 0.45, green: 0.22, blue: 0.92).opacity(0.07),
+                            .clear,
+                        ],
+                        center: UnitPoint(x: 0.88, y: 0.46),
+                        startRadius: 10,
+                        endRadius: 320
+                    )
 
-                RadialGradient(
-                    colors: [
-                        Color(red: 0.10, green: 0.86, blue: 0.74).opacity(0.18),
-                        .clear,
-                    ],
-                    center: UnitPoint(x: 0.32, y: 0.88),
-                    startRadius: 10,
-                    endRadius: 300
-                )
-            } else {
-                LinearGradient(
-                    colors: [
-                        Color(red: 0.95, green: 0.97, blue: 1.00),
-                        Color(red: 0.90, green: 0.94, blue: 0.99),
-                        Color(red: 0.95, green: 0.96, blue: 0.99),
-                    ],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
+                    RadialGradient(
+                        colors: [
+                            Color(red: 0.10, green: 0.86, blue: 0.74).opacity(0.18),
+                            .clear,
+                        ],
+                        center: UnitPoint(x: 0.32, y: 0.88),
+                        startRadius: 10,
+                        endRadius: 300
+                    )
+                } else {
+                    LinearGradient(
+                        colors: [
+                            Color(red: 0.95, green: 0.97, blue: 1.00),
+                            Color(red: 0.90, green: 0.94, blue: 0.99),
+                            Color(red: 0.95, green: 0.96, blue: 0.99),
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
 
-                RadialGradient(
-                    colors: [
-                        Color(red: 0.20, green: 0.72, blue: 1.00).opacity(0.24),
-                        Color(red: 0.32, green: 0.68, blue: 1.00).opacity(0.08),
-                        .clear,
-                    ],
-                    center: UnitPoint(x: 0.16, y: 0.12),
-                    startRadius: 10,
-                    endRadius: 340
-                )
+                    RadialGradient(
+                        colors: [
+                            Color(red: 0.20, green: 0.72, blue: 1.00).opacity(0.24),
+                            Color(red: 0.32, green: 0.68, blue: 1.00).opacity(0.08),
+                            .clear,
+                        ],
+                        center: UnitPoint(x: 0.16, y: 0.12),
+                        startRadius: 10,
+                        endRadius: 340
+                    )
 
-                RadialGradient(
-                    colors: [
-                        Color(red: 0.48, green: 0.56, blue: 1.00).opacity(0.18),
-                        Color(red: 0.62, green: 0.46, blue: 0.96).opacity(0.06),
-                        .clear,
-                    ],
-                    center: UnitPoint(x: 0.88, y: 0.44),
-                    startRadius: 10,
-                    endRadius: 320
-                )
+                    RadialGradient(
+                        colors: [
+                            Color(red: 0.48, green: 0.56, blue: 1.00).opacity(0.18),
+                            Color(red: 0.62, green: 0.46, blue: 0.96).opacity(0.06),
+                            .clear,
+                        ],
+                        center: UnitPoint(x: 0.88, y: 0.44),
+                        startRadius: 10,
+                        endRadius: 320
+                    )
 
-                RadialGradient(
-                    colors: [
-                        Color(red: 0.18, green: 0.82, blue: 0.72).opacity(0.16),
-                        .clear,
-                    ],
-                    center: UnitPoint(x: 0.30, y: 0.88),
-                    startRadius: 10,
-                    endRadius: 300
-                )
+                    RadialGradient(
+                        colors: [
+                            Color(red: 0.18, green: 0.82, blue: 0.72).opacity(0.16),
+                            .clear,
+                        ],
+                        center: UnitPoint(x: 0.30, y: 0.88),
+                        startRadius: 10,
+                        endRadius: 300
+                    )
+                }
             }
+            .drawingGroup(opaque: true)
+            .ignoresSafeArea()
         }
-        .drawingGroup(opaque: true)
-        .ignoresSafeArea()
     }
 }
 
-// MARK: - Native iOS 26+ GlassEffectContainer wrapper (with iOS 16-18 fallback)
+// MARK: - Adaptive Container (GlassEffectContainer in Liquid Glass, zero-overhead passthrough in Flat M3)
 
 struct AdaptiveGlassContainer<Content: View>: View {
+    @Environment(\.appUIStyle) private var uiStyle
+
     let spacing: CGFloat
     @ViewBuilder let content: () -> Content
 
@@ -204,7 +270,9 @@ struct AdaptiveGlassContainer<Content: View>: View {
     }
 
     var body: some View {
-        if #available(iOS 26.0, *) {
+        if uiStyle == .materialFlat {
+            content()
+        } else if #available(iOS 26.0, *) {
             GlassEffectContainer(spacing: spacing) {
                 content()
             }
@@ -214,10 +282,11 @@ struct AdaptiveGlassContainer<Content: View>: View {
     }
 }
 
-// MARK: - Native iOS 26+ Liquid Glass Surface Modifier (with iOS 16-18 fallback)
+// MARK: - Surface Modifier (Liquid Glass OR Material 3 Expressive Flat Card)
 
 struct LiquidGlassSurfaceModifier: ViewModifier {
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.appUIStyle) private var uiStyle
 
     let cornerRadius: CGFloat
     let tint: Color
@@ -227,66 +296,91 @@ struct LiquidGlassSurfaceModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         let isDark = colorScheme == .dark
-        let baseOpacity = isDark ? tintOpacity : tintOpacity * 0.72
 
-        if #available(iOS 26.0, *) {
-            let effectiveOpacity = isHighlighted ? max(baseOpacity * 1.85, isDark ? 0.16 : 0.11) : baseOpacity
-            let glass: Glass = effectiveOpacity > 0.001
-                ? .regular.tint(tint.opacity(effectiveOpacity)).interactive(interactive)
-                : .regular.interactive(interactive)
-            content
-                .glassEffect(glass, in: .rect(cornerRadius: cornerRadius))
-        } else {
+        if uiStyle == .materialFlat {
+            let theme = LiquidTheme(colorScheme: colorScheme, uiStyle: .materialFlat)
             let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
             content
                 .background {
                     ZStack {
-                        shape.fill(isDark ? .ultraThinMaterial : .regularMaterial)
-                        shape.fill(
-                            LinearGradient(
-                                colors: [
-                                    tint.opacity(isHighlighted ? baseOpacity * 1.85 : baseOpacity),
-                                    (isDark ? Color.white : Color.white).opacity(isDark ? 0.03 : 0.25),
-                                ],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
+                        shape.fill(theme.flatCardColor)
+                        if isHighlighted {
+                            shape.fill(tint.opacity(isDark ? 0.14 : 0.08))
+                        }
                     }
                 }
                 .clipShape(shape)
                 .overlay {
                     shape.strokeBorder(
-                        LinearGradient(
-                            colors: isDark
-                                ? [
-                                    Color.white.opacity(isHighlighted ? 0.50 : 0.34),
-                                    tint.opacity(isHighlighted ? 0.42 : 0.20),
-                                    Color.white.opacity(0.14),
-                                ]
-                                : [
-                                    Color.white.opacity(0.88),
-                                    tint.opacity(isHighlighted ? 0.38 : 0.18),
-                                    Color.black.opacity(0.08),
-                                ],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        ),
-                        lineWidth: 1.0
+                        isHighlighted
+                            ? tint.opacity(isDark ? 0.45 : 0.36)
+                            : (isDark ? Color.white.opacity(0.06) : Color.black.opacity(0.045)),
+                        lineWidth: isHighlighted ? 1.3 : 0.8
                     )
                 }
-                .shadow(
-                    color: Color.black.opacity(isDark ? 0.32 : 0.08),
-                    radius: isDark ? 14 : 10,
-                    x: 0,
-                    y: isDark ? 8 : 5
-                )
+        } else {
+            let baseOpacity = isDark ? tintOpacity : tintOpacity * 0.72
+
+            if #available(iOS 26.0, *) {
+                let effectiveOpacity = isHighlighted ? max(baseOpacity * 1.85, isDark ? 0.16 : 0.11) : baseOpacity
+                let glass: Glass = effectiveOpacity > 0.001
+                    ? .regular.tint(tint.opacity(effectiveOpacity)).interactive(interactive)
+                    : .regular.interactive(interactive)
+                content
+                    .glassEffect(glass, in: .rect(cornerRadius: cornerRadius))
+            } else {
+                let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                content
+                    .background {
+                        ZStack {
+                            shape.fill(isDark ? .ultraThinMaterial : .regularMaterial)
+                            shape.fill(
+                                LinearGradient(
+                                    colors: [
+                                        tint.opacity(isHighlighted ? baseOpacity * 1.85 : baseOpacity),
+                                        Color.white.opacity(isDark ? 0.03 : 0.25),
+                                    ],
+                                    startPoint: .topLeading,
+                                    endPoint: .bottomTrailing
+                                )
+                            )
+                        }
+                    }
+                    .clipShape(shape)
+                    .overlay {
+                        shape.strokeBorder(
+                            LinearGradient(
+                                colors: isDark
+                                    ? [
+                                        Color.white.opacity(isHighlighted ? 0.50 : 0.34),
+                                        tint.opacity(isHighlighted ? 0.42 : 0.20),
+                                        Color.white.opacity(0.14),
+                                    ]
+                                    : [
+                                        Color.white.opacity(0.88),
+                                        tint.opacity(isHighlighted ? 0.38 : 0.18),
+                                        Color.black.opacity(0.08),
+                                    ],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            ),
+                            lineWidth: 1.0
+                        )
+                    }
+                    .shadow(
+                        color: Color.black.opacity(isDark ? 0.32 : 0.08),
+                        radius: isDark ? 14 : 10,
+                        x: 0,
+                        y: isDark ? 8 : 5
+                    )
+            }
         }
     }
 }
 
 struct LiquidGlassCapsuleModifier: ViewModifier {
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.appUIStyle) private var uiStyle
 
     let tint: Color
     let tintOpacity: Double
@@ -295,48 +389,78 @@ struct LiquidGlassCapsuleModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         let isDark = colorScheme == .dark
-        let baseOpacity = isDark ? tintOpacity : tintOpacity * 0.72
 
-        if #available(iOS 26.0, *) {
-            let effectiveOpacity = isHighlighted ? max(baseOpacity * 1.8, isDark ? 0.18 : 0.12) : baseOpacity
-            let glass: Glass = effectiveOpacity > 0.001
-                ? .regular.tint(tint.opacity(effectiveOpacity)).interactive(interactive)
-                : .regular.interactive(interactive)
-            content
-                .glassEffect(glass, in: .capsule)
-        } else {
+        if uiStyle == .materialFlat {
+            let theme = LiquidTheme(colorScheme: colorScheme, uiStyle: .materialFlat)
             content
                 .background {
                     ZStack {
-                        Capsule().fill(isDark ? .ultraThinMaterial : .regularMaterial)
-                        Capsule().fill(tint.opacity(isHighlighted ? baseOpacity * 1.8 : baseOpacity))
+                        Capsule().fill(theme.flatCardColor)
+                        if isHighlighted {
+                            Capsule().fill(tint.opacity(isDark ? 0.20 : 0.12))
+                        } else {
+                            Capsule().fill(theme.surfaceFill.opacity(0.75))
+                        }
                     }
                 }
                 .clipShape(Capsule())
                 .overlay {
                     Capsule().strokeBorder(
-                        LinearGradient(
-                            colors: isDark
-                                ? [Color.white.opacity(0.45), tint.opacity(0.32), Color.white.opacity(0.14)]
-                                : [Color.white.opacity(0.88), tint.opacity(0.28), Color.black.opacity(0.08)],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        ),
-                        lineWidth: 1.0
+                        isHighlighted
+                            ? tint.opacity(isDark ? 0.45 : 0.35)
+                            : theme.surfaceBorder,
+                        lineWidth: 0.9
                     )
                 }
+        } else {
+            let baseOpacity = isDark ? tintOpacity : tintOpacity * 0.72
+
+            if #available(iOS 26.0, *) {
+                let effectiveOpacity = isHighlighted ? max(baseOpacity * 1.8, isDark ? 0.18 : 0.12) : baseOpacity
+                let glass: Glass = effectiveOpacity > 0.001
+                    ? .regular.tint(tint.opacity(effectiveOpacity)).interactive(interactive)
+                    : .regular.interactive(interactive)
+                content
+                    .glassEffect(glass, in: .capsule)
+            } else {
+                content
+                    .background {
+                        ZStack {
+                            Capsule().fill(isDark ? .ultraThinMaterial : .regularMaterial)
+                            Capsule().fill(tint.opacity(isHighlighted ? baseOpacity * 1.8 : baseOpacity))
+                        }
+                    }
+                    .clipShape(Capsule())
+                    .overlay {
+                        Capsule().strokeBorder(
+                            LinearGradient(
+                                colors: isDark
+                                    ? [Color.white.opacity(0.45), tint.opacity(0.32), Color.white.opacity(0.14)]
+                                    : [Color.white.opacity(0.88), tint.opacity(0.28), Color.black.opacity(0.08)],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            ),
+                            lineWidth: 1.0
+                        )
+                    }
+            }
         }
     }
 }
 
-// MARK: - Native iOS 26+ .buttonStyle(.glass) / .buttonStyle(.glassProminent) Modifier
+// MARK: - Button Style Modifier (Liquid Glass OR Material 3 Expressive Filled / Tonal Pill)
 
 struct AdaptiveGlassButtonModifier: ViewModifier {
+    @Environment(\.appUIStyle) private var uiStyle
+
     let tint: Color
     let prominent: Bool
 
     func body(content: Content) -> some View {
-        if #available(iOS 26.0, *) {
+        if uiStyle == .materialFlat {
+            content
+                .buttonStyle(MaterialFlatButtonStyle(tint: tint, prominent: prominent))
+        } else if #available(iOS 26.0, *) {
             if prominent {
                 content
                     .buttonStyle(.glassProminent)
@@ -352,6 +476,46 @@ struct AdaptiveGlassButtonModifier: ViewModifier {
             content
                 .buttonStyle(LegacyGlassButtonStyle(tint: tint, prominent: prominent))
         }
+    }
+}
+
+struct MaterialFlatButtonStyle: ButtonStyle {
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.isEnabled) private var isEnabled
+
+    var tint: Color = .cyan
+    var prominent: Bool = false
+
+    private var isNeutralTint: Bool {
+        tint == .white || tint == .gray
+    }
+
+    func makeBody(configuration: Configuration) -> some View {
+        let isDark = colorScheme == .dark
+        let theme = LiquidTheme(colorScheme: colorScheme, uiStyle: .materialFlat)
+
+        let bgColor: Color
+        let fgColor: Color
+
+        if prominent {
+            bgColor = tint
+            fgColor = .white
+        } else if isNeutralTint {
+            bgColor = theme.surfaceFill
+            fgColor = theme.textPrimary
+        } else {
+            bgColor = tint.opacity(isDark ? 0.22 : 0.13)
+            fgColor = tint
+        }
+
+        return configuration.label
+            .foregroundColor(fgColor)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
+            .background(bgColor, in: Capsule())
+            .opacity(isEnabled ? (configuration.isPressed ? 0.85 : 1.0) : 0.45)
+            .scaleEffect(configuration.isPressed ? 0.97 : 1.0)
+            .animation(.spring(response: 0.22, dampingFraction: 0.78), value: configuration.isPressed)
     }
 }
 
@@ -430,10 +594,11 @@ extension View {
 
 struct LiquidPageTitle: View {
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.appUIStyle) private var uiStyle
     let title: String
 
     var body: some View {
-        let theme = LiquidTheme(colorScheme: colorScheme)
+        let theme = LiquidTheme(colorScheme: colorScheme, uiStyle: uiStyle)
         Text(title)
             .font(.system(size: 30, weight: .bold))
             .foregroundColor(theme.textPrimary)
@@ -447,11 +612,12 @@ struct LiquidPageTitle: View {
 
 struct LiquidSectionHeader: View {
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.appUIStyle) private var uiStyle
     let title: String
     let icon: String
 
     var body: some View {
-        let theme = LiquidTheme(colorScheme: colorScheme)
+        let theme = LiquidTheme(colorScheme: colorScheme, uiStyle: uiStyle)
         HStack(spacing: 6) {
             Image(systemName: icon)
                 .font(.caption.weight(.semibold))

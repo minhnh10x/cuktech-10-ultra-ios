@@ -5,13 +5,14 @@ import UIKit
 
 struct ControlView: View {
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.appUIStyle) private var uiStyle
     @ObservedObject var viewModel: ChargerViewModel
     @State private var showResetConfirm = false
     @State private var showRenameAlert = false
     @State private var renameDraft = ""
 
     private var lang: AppLanguage { viewModel.appLanguage }
-    private var theme: LiquidTheme { LiquidTheme(colorScheme: colorScheme) }
+    private var theme: LiquidTheme { LiquidTheme(colorScheme: colorScheme, uiStyle: uiStyle) }
 
     private var controlsDisabled: Bool {
         !viewModel.phase.isConnected || viewModel.isPerformingCommand
@@ -196,9 +197,56 @@ struct ControlView: View {
 
                         Divider().overlay(theme.divider)
 
+                        // UI Style Selector (Liquid Glass vs Material 3 Expressive Flat)
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text(lang.text("Phong cách giao diện", en: "Interface Style"))
+                                .font(.subheadline)
+                                .foregroundColor(theme.textSecondary)
+
+                            HStack(spacing: 6) {
+                                ForEach(AppUIStyle.allCases) { style in
+                                    let active = viewModel.appUIStyle == style
+                                    Button {
+                                        #if canImport(UIKit)
+                                        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                                        #endif
+                                        withAnimation(.easeInOut(duration: 0.22)) {
+                                            viewModel.appUIStyle = style
+                                        }
+                                    } label: {
+                                        HStack(spacing: 5) {
+                                            Image(systemName: style.symbolName)
+                                                .font(.system(size: 11, weight: .semibold))
+                                            Text(style.title(in: lang))
+                                                .font(.caption.weight(.semibold))
+                                                .lineLimit(1)
+                                                .minimumScaleFactor(0.85)
+                                        }
+                                        .foregroundColor(active ? .white : theme.textPrimary.opacity(0.82))
+                                        .frame(maxWidth: .infinity)
+                                        .padding(.vertical, 8)
+                                        .background(
+                                            active
+                                                ? theme.accent.opacity(theme.isDark ? (theme.isFlat ? 0.85 : 0.50) : 0.92)
+                                                : Color.clear,
+                                            in: Capsule()
+                                        )
+                                        .contentShape(Capsule())
+                                    }
+                                    .buttonStyle(.plain)
+                                }
+                            }
+                            .padding(4)
+                            .background(theme.surfaceFill, in: Capsule())
+                            .overlay(Capsule().strokeBorder(theme.surfaceBorder, lineWidth: 0.7))
+                        }
+                        .padding(.vertical, 10)
+
+                        Divider().overlay(theme.divider)
+
                         // Appearance Mode Selector (Light / Dark / System)
                         VStack(alignment: .leading, spacing: 8) {
-                            Text(lang.text("Giao diện ứng dụng", en: "App Appearance"))
+                            Text(lang.text("Chế độ màu", en: "Color Mode"))
                                 .font(.subheadline)
                                 .foregroundColor(theme.textSecondary)
 
@@ -226,7 +274,7 @@ struct ControlView: View {
                                         .padding(.vertical, 8)
                                         .background(
                                             active
-                                                ? theme.accent.opacity(theme.isDark ? 0.50 : 0.90)
+                                                ? theme.accent.opacity(theme.isDark ? (theme.isFlat ? 0.85 : 0.50) : 0.92)
                                                 : Color.clear,
                                             in: Capsule()
                                         )

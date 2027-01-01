@@ -9,6 +9,7 @@ struct Cuktech10UltraApp: App {
         WindowGroup {
             MainTabView(viewModel: viewModel)
                 .preferredColorScheme(viewModel.appAppearance.colorScheme)
+                .environment(\.appUIStyle, viewModel.appUIStyle)
                 .tint(Color(red: 0.00, green: 0.60, blue: 0.88))
                 .task {
                     viewModel.handleScenePhaseChange(.active)

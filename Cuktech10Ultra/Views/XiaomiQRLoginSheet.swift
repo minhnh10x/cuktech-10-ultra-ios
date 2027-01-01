@@ -35,6 +35,7 @@ struct XiaomiQRLoginSheet: View {
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.appUIStyle) private var uiStyle
     @State private var loginMethod: LoginMethod = .qrInApp
     @State private var selectedRegion: XiaomiRegion = .cn
     @State private var onlyCuktech: Bool = true
@@ -55,7 +56,7 @@ struct XiaomiQRLoginSheet: View {
     @State private var activeTask: Task<Void, Never>?
 
     private var lang: AppLanguage { language }
-    private var theme: LiquidTheme { LiquidTheme(colorScheme: colorScheme) }
+    private var theme: LiquidTheme { LiquidTheme(colorScheme: colorScheme, uiStyle: uiStyle) }
 
     private enum LoginMethod: Int, CaseIterable {
         case qrInApp = 0

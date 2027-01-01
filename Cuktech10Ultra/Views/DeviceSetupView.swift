@@ -2,6 +2,7 @@ import SwiftUI
 
 struct DeviceSetupView: View {
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.appUIStyle) private var uiStyle
     @ObservedObject var viewModel: ChargerViewModel
 
     @State private var nameInput: String = ""
@@ -12,7 +13,7 @@ struct DeviceSetupView: View {
     @State private var showClearConfirm: Bool = false
 
     private var lang: AppLanguage { viewModel.appLanguage }
-    private var theme: LiquidTheme { LiquidTheme(colorScheme: colorScheme) }
+    private var theme: LiquidTheme { LiquidTheme(colorScheme: colorScheme, uiStyle: uiStyle) }
 
     var body: some View {
         ZStack {

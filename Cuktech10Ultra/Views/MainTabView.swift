@@ -2,13 +2,14 @@ import SwiftUI
 
 struct MainTabView: View {
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.appUIStyle) private var uiStyle
     @ObservedObject var viewModel: ChargerViewModel
     @State private var selectedTab: Int = 0
 
     private var lang: AppLanguage { viewModel.appLanguage }
 
     var body: some View {
-        let theme = LiquidTheme(colorScheme: colorScheme)
+        let theme = LiquidTheme(colorScheme: colorScheme, uiStyle: uiStyle)
 
         // On iOS 26+ compiled with Xcode 26 SDK, standard SwiftUI TabView renders Apple's
         // native floating Liquid Glass tab bar with real optical refraction and fluid lens morphing.

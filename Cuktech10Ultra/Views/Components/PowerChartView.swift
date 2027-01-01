@@ -4,12 +4,13 @@ import SwiftUI
 struct PowerChartView: View {
     @Environment(\.appLanguage) private var lang
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.appUIStyle) private var uiStyle
 
     let samples: [PowerSample]
     @State private var showPerPort = false
 
     private var theme: LiquidTheme {
-        LiquidTheme(colorScheme: colorScheme)
+        LiquidTheme(colorScheme: colorScheme, uiStyle: uiStyle)
     }
 
     var body: some View {

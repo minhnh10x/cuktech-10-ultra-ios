@@ -66,3 +66,35 @@ public enum AppAppearance: String, CaseIterable, Identifiable, Sendable {
         }
     }
 }
+
+public enum AppUIStyle: String, CaseIterable, Identifiable, Sendable {
+    case liquidGlass = "liquid_glass"
+    case materialFlat = "material_flat"
+
+    public var id: String { rawValue }
+
+    public func title(in language: AppLanguage) -> String {
+        switch self {
+        case .liquidGlass: return "Liquid Glass"
+        case .materialFlat: return language.text("Phẳng (M3)", en: "Flat (M3)")
+        }
+    }
+
+    public var symbolName: String {
+        switch self {
+        case .liquidGlass: return "sparkles"
+        case .materialFlat: return "rectangle.3.group.fill"
+        }
+    }
+}
+
+private struct AppUIStyleEnvironmentKey: EnvironmentKey {
+    static let defaultValue: AppUIStyle = .liquidGlass
+}
+
+public extension EnvironmentValues {
+    var appUIStyle: AppUIStyle {
+        get { self[AppUIStyleEnvironmentKey.self] }
+        set { self[AppUIStyleEnvironmentKey.self] = newValue }
+    }
+}
