@@ -138,7 +138,8 @@ final class CuktechProtocolTests: XCTestCase {
 
         XCTAssertEqual(ChargerPort.c1.displayName(in: .vietnamese), "Cổng C1")
         XCTAssertEqual(ChargerPort.c1.displayName(in: .english), "Port C1")
-        XCTAssertEqual(ChargerPort.a.displayName(in: .english), "Port A")
+        XCTAssertEqual(ChargerPort.a.displayName(in: .vietnamese), "Cổng USB-A")
+        XCTAssertEqual(ChargerPort.a.displayName(in: .english), "USB-A Port")
         XCTAssertEqual(CuktechCodec.formatMetric(0.0, decimals: 1), "0")
         XCTAssertEqual(CuktechCodec.formatMetric(0.0, decimals: 2), "0")
         XCTAssertEqual(CuktechCodec.formatMetric(6.1, decimals: 1), "6.1")
