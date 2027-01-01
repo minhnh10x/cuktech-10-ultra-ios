@@ -87,6 +87,16 @@ public enum ChargerPort: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
+    /// Compact label for dense 2-column port cards and chart legends.
+    public var shortName: String {
+        switch self {
+        case .c1: return "C1"
+        case .c2: return "C2"
+        case .c3: return "C3"
+        case .a: return "USB-A"
+        }
+    }
+
     public var maxRatedPowerW: Double {
         switch self {
         case .c1, .c2: return 120.0

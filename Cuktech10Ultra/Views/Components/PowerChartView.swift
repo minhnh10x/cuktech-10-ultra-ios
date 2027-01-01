@@ -134,11 +134,11 @@ struct PowerChartView: View {
                 .frame(height: 170)
 
                 if showPerPort {
-                    HStack(spacing: 10) {
-                        legendDot(ChargerPort.c1.displayName(in: lang), color: theme.portColor(.c1))
-                        legendDot(ChargerPort.c2.displayName(in: lang), color: theme.portColor(.c2))
-                        legendDot(ChargerPort.c3.displayName(in: lang), color: theme.portColor(.c3))
-                        legendDot(ChargerPort.a.displayName(in: lang), color: theme.portColor(.a))
+                    HStack(spacing: 14) {
+                        legendDot(ChargerPort.c1.shortName, color: theme.portColor(.c1))
+                        legendDot(ChargerPort.c2.shortName, color: theme.portColor(.c2))
+                        legendDot(ChargerPort.c3.shortName, color: theme.portColor(.c3))
+                        legendDot(ChargerPort.a.shortName, color: theme.portColor(.a))
                     }
                     .font(.caption2)
                 }

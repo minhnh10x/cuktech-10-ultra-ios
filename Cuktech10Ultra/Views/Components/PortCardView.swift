@@ -26,17 +26,16 @@ struct PortCardView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            // Row 1: Port name (guaranteed single-line) + Toggle ONLY — keeps all 4 cards 100% aligned
+            // Row 1: Compact Port Name (C1 / C2 / C3 / USB-A) + Toggle — clean & spacious
             HStack(spacing: 6) {
                 Circle()
                     .fill(telemetry.isActive ? accentColor : (telemetry.enabled ? theme.textMuted.opacity(0.6) : theme.redStatus))
                     .frame(width: 8, height: 8)
 
-                Text(telemetry.port.displayName(in: lang))
-                    .font(.subheadline.weight(.bold))
+                Text(telemetry.port.shortName)
+                    .font(.system(size: 16, weight: .bold, design: .rounded))
                     .foregroundColor(theme.textPrimary)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.80)
 
                 Spacer(minLength: 4)
 
@@ -50,6 +49,7 @@ struct PortCardView: View {
                 .scaleEffect(0.80)
                 .frame(width: 42, height: 26)
             }
+            .frame(height: 26)
 
             // Row 2: Main Wattage ("0" when idle) + Single-line Protocol Pill Badge
             HStack(alignment: .center, spacing: 6) {
@@ -89,33 +89,80 @@ struct PortCardView: View {
                         .overlay(Capsule().strokeBorder(accentColor.opacity(theme.isDark ? 0.55 : 0.42), lineWidth: 0.8))
                 }
             }
-            .frame(minHeight: 34)
+            .frame(height: 34)
 
-            // Row 3: Voltage / Current ("0V"/"0A" when idle) + Timer button
+            // Row 3: Dedicated full-width Voltage | Current telemetry strip (never crowded by timer)
+            HStack(spacing: 0) {
+                HStack(spacing: 3) {
+                    Image(systemName: "bolt.fill")
+                        .font(.system(size: 9.5, weight: .semibold))
+                        .foregroundColor(telemetry.isActive ? accentColor : theme.textMuted)
+                    Text("\(CuktechCodec.formatMetric(telemetry.voltageV, decimals: 1))V")
+                        .font(.caption2.monospacedDigit().weight(.semibold))
+                        .foregroundColor(telemetry.isActive ? theme.textPrimary : theme.textSecondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.85)
+                }
+                .frame(maxWidth: .infinity)
+
+                Rectangle()
+                    .fill(theme.divider)
+                    .frame(width: 1, height: 12)
+
+                HStack(spacing: 3) {
+                    Image(systemName: "waveform.path.ecg")
+                        .font(.system(size: 9.5, weight: .semibold))
+                        .foregroundColor(telemetry.isActive ? accentColor : theme.textMuted)
+                    Text("\(CuktechCodec.formatMetric(telemetry.currentA, decimals: 1))A")
+                        .font(.caption2.monospacedDigit().weight(.semibold))
+                        .foregroundColor(telemetry.isActive ? theme.textPrimary : theme.textSecondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.85)
+                }
+                .frame(maxWidth: .infinity)
+            }
+            .frame(height: 26)
+            .background(theme.surfaceSubtle, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 9, style: .continuous)
+                    .strokeBorder(theme.divider, lineWidth: 0.6)
+            )
+
+            // Row 4: Footer — Session Wh (or C3+USB-A 5V notice) on left, Timer pill/button on right
             HStack(spacing: 6) {
-                Label("\(CuktechCodec.formatMetric(telemetry.voltageV, decimals: 1))V", systemImage: "bolt")
-                    .font(.caption2.monospacedDigit().weight(.medium))
-                    .foregroundColor(theme.textSecondary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.85)
-                Label("\(CuktechCodec.formatMetric(telemetry.currentA, decimals: 1))A", systemImage: "waveform.path.ecg")
-                    .font(.caption2.monospacedDigit().weight(.medium))
-                    .foregroundColor(theme.textSecondary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.85)
-                Spacer(minLength: 2)
+                if telemetry.sharedC3A {
+                    Text(lang.text("C3 & USB-A: 5V", en: "C3 & USB-A: 5V"))
+                        .font(.system(size: 10.5, weight: .semibold))
+                        .foregroundColor(theme.orangeStatus)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.82)
+                } else {
+                    HStack(spacing: 3) {
+                        Image(systemName: "bolt.batteryblock")
+                            .font(.system(size: 9.5, weight: .medium))
+                            .foregroundColor(telemetry.sessionEnergyWh > 0.005 ? theme.textSecondary : theme.textMuted)
+                        Text("\(CuktechCodec.formatMetric(telemetry.sessionEnergyWh, decimals: 2)) Wh")
+                            .font(.caption2.monospacedDigit().weight(.medium))
+                            .foregroundColor(telemetry.sessionEnergyWh > 0.005 ? theme.textSecondary : theme.textMuted)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.85)
+                    }
+                }
+
+                Spacer(minLength: 4)
+
                 if telemetry.delayEnabled && telemetry.delayMinutes > 0 {
                     Button(action: onTapTimer) {
                         HStack(spacing: 3) {
                             Image(systemName: "timer")
                             Text(CuktechCodec.formatTimerBadge(telemetry.delayMinutes, in: lang))
                         }
-                        .font(.caption2.weight(.semibold))
+                        .font(.system(size: 10.5, weight: .bold).monospacedDigit())
                         .foregroundColor(theme.orangeStatus)
                         .lineLimit(1)
                         .fixedSize(horizontal: true, vertical: false)
                         .padding(.horizontal, 7)
-                        .padding(.vertical, 3)
+                        .padding(.vertical, 3.5)
                         .background(theme.orangeStatus.opacity(theme.isDark ? 0.22 : 0.14), in: Capsule())
                         .overlay(Capsule().strokeBorder(theme.orangeStatus.opacity(0.45), lineWidth: 0.7))
                     }
@@ -123,33 +170,17 @@ struct PortCardView: View {
                 } else if isConnected {
                     Button(action: onTapTimer) {
                         Image(systemName: "timer")
-                            .font(.caption.weight(.medium))
+                            .font(.system(size: 11, weight: .semibold))
                             .foregroundColor(theme.textSecondary)
-                            .padding(5)
+                            .frame(width: 24, height: 24)
                             .background(theme.surfaceFill, in: Circle())
                     }
                     .buttonStyle(.plain)
                 }
             }
-            .frame(height: 26)
+            .frame(height: 24)
 
-            // Row 4: Always-present metadata line so cards never stretch unevenly
-            Group {
-                if telemetry.sharedC3A {
-                    Text(lang.text("Cổng C3 & USB-A chia sẻ 5V", en: "Port C3 & USB-A share 5V"))
-                        .font(.caption2.weight(.medium))
-                        .foregroundColor(theme.orangeStatus)
-                } else {
-                    Text("\(lang.text("Phiên sạc", en: "Session")): \(CuktechCodec.formatMetric(telemetry.sessionEnergyWh, decimals: 2)) Wh")
-                        .font(.caption2.monospacedDigit())
-                        .foregroundColor(telemetry.sessionEnergyWh > 0.005 ? theme.textSecondary : theme.textMuted)
-                }
-            }
-            .lineLimit(1)
-            .minimumScaleFactor(0.85)
-            .frame(height: 15, alignment: .leading)
-
-            // Row 5: Luminous power progress bar
+            // Row 5: Power progress bar
             GeometryReader { geo in
                 ZStack(alignment: .leading) {
                     Capsule()
