@@ -36,7 +36,7 @@ struct PortCardView: View {
                     .font(.subheadline.weight(.bold))
                     .foregroundColor(theme.textPrimary)
                     .lineLimit(1)
-                    .fixedSize(horizontal: true, vertical: false)
+                    .minimumScaleFactor(0.80)
 
                 Spacer(minLength: 4)
 
@@ -136,7 +136,7 @@ struct PortCardView: View {
             // Row 4: Always-present metadata line so cards never stretch unevenly
             Group {
                 if telemetry.sharedC3A {
-                    Text(lang.text("Cổng C3 & A chia sẻ 5V", en: "Port C3 & A share 5V"))
+                    Text(lang.text("Cổng C3 & USB-A chia sẻ 5V", en: "Port C3 & USB-A share 5V"))
                         .font(.caption2.weight(.medium))
                         .foregroundColor(theme.orangeStatus)
                 } else {

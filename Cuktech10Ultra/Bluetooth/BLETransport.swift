@@ -45,11 +45,11 @@ public enum BLETransportError: Error, LocalizedError {
         case .deviceNotFound:
             return "Không tìm thấy củ sạc Cuktech 10 Ultra. Đảm bảo củ sạc đang cắm điện, ở gần iPhone và không bị app Mi Home giữ kết nối."
         case .serviceNotFound:
-            return "Thiết bị không cung cấp dịch vụ MiBLE GATT 0xFE95."
+            return "Thiết bị này không tương thích với giao thức sạc Cuktech."
         case .characteristicNotFound(let uuid):
-            return "Không tìm thấy đặc tính GATT \(uuid)."
+            return "Không tìm thấy kênh giao tiếp Bluetooth (\(uuid))."
         case .connectionFailed(let msg):
-            return "Kết nối BLE thất bại: \(msg)"
+            return "Kết nối Bluetooth thất bại: \(msg)"
         case .disconnected:
             return "Đã ngắt kết nối Bluetooth với củ sạc."
         case .timeout(let step):
@@ -148,7 +148,7 @@ public final class CuktechBLEScanner: NSObject, CBCentralManagerDelegate {
             // Step 0: Include any 0xFE95 peripherals already connected at iOS system level
             let osConnected = manager.retrieveConnectedPeripherals(withServices: [Self.fe95UUID])
             for peripheral in osConnected {
-                let rawName = peripheral.name ?? "Thiết bị 0xFE95"
+                let rawName = peripheral.name ?? "Thiết bị Cuktech"
                 let lower = rawName.lowercased()
                 let likely = lower.contains("cuktech") || lower.contains("ad1204") || lower.contains("njcuk") || lower.contains("10 ultra")
                 let item = DiscoveredCharger(
@@ -199,7 +199,7 @@ public final class CuktechBLEScanner: NSObject, CBCentralManagerDelegate {
         case .poweredOn: return "Đã bật"
         case .poweredOff: return "Bluetooth đang tắt"
         case .unauthorized: return "Chưa cấp quyền Bluetooth"
-        case .unsupported: return "Không hỗ trợ BLE"
+        case .unsupported: return "Không hỗ trợ Bluetooth LE"
         case .resetting: return "Đang khởi động lại Bluetooth"
         case .unknown: return "Đang khởi tạo Bluetooth..."
         @unknown default: return "Trạng thái không xác định"
@@ -249,7 +249,7 @@ public final class CuktechBLEScanner: NSObject, CBCentralManagerDelegate {
         let existing = discoveredMap[peripheral.identifier]
         let mergedMAC = beacon?.mac ?? existing?.mac
         let mergedPDID = beacon?.pdid ?? existing?.pdid
-        let displayName = name.isEmpty ? (existing?.name ?? "CUKTECH 10 Ultra (0xFE95)") : name
+        let displayName = name.isEmpty ? (existing?.name ?? "CUKTECH 10 Ultra") : name
 
         discoveredMap[peripheral.identifier] = DiscoveredCharger(
             id: peripheral.identifier,

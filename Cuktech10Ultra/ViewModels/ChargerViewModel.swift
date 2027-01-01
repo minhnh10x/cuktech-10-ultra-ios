@@ -128,7 +128,7 @@ public final class ChargerViewModel: ObservableObject {
         ChargerStorage.shared.saveProfile(profile)
         ChargerStorage.shared.saveBLEToken(bleTokenHex)
         if !silent {
-            showToast(t("Đã lưu thông tin củ sạc vào Keychain", en: "Saved charger credentials to Keychain"))
+            showToast(t("Đã lưu cấu hình kết nối", en: "Connection settings saved"))
         }
     }
 
@@ -149,7 +149,7 @@ public final class ChargerViewModel: ObservableObject {
         ChargerStorage.shared.deleteBLEToken()
         profile = SavedChargerProfile()
         bleTokenHex = ""
-        showToast(t("Đã xóa dữ liệu đã lưu", en: "Cleared saved credentials"))
+        showToast(t("Đã xóa thông tin kết nối đã lưu", en: "Cleared saved connection info"))
     }
 
     // MARK: - BLE Scanning
@@ -255,11 +255,11 @@ public final class ChargerViewModel: ObservableObject {
         guard hasConfiguredToken else {
             guard !isAuto else { return }
             let msg = t(
-                "Vui lòng nhập hoặc lấy BLE Token (24 ký tự hex) trong tab Thiết bị trước khi kết nối.",
-                en: "Please enter or fetch the BLE Token (24 hex chars) in the Device tab before connecting."
+                "Vui lòng đăng nhập Mi Home hoặc nhập mã kết nối (24 ký tự) trong tab Thiết bị trước khi kết nối.",
+                en: "Please sign in to Mi Home or enter your 24-character pairing key in the Device tab before connecting."
             )
             phase = .error(msg)
-            showToast(t("Chưa có BLE Token hợp lệ", en: "Valid BLE Token required"))
+            showToast(t("Chưa có mã kết nối hợp lệ", en: "Valid pairing key required"))
             return
         }
 

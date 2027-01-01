@@ -168,7 +168,7 @@ struct DashboardView: View {
                 Button {
                     viewModel.disconnect()
                 } label: {
-                    Label(lang.text("Ngắt kết nối BLE", en: "Disconnect BLE"), systemImage: "bolt.slash.fill")
+                    Label(lang.text("Ngắt kết nối", en: "Disconnect"), systemImage: "bolt.slash.fill")
                         .font(.subheadline.weight(.semibold))
                         .frame(maxWidth: .infinity)
                 }
@@ -212,7 +212,7 @@ struct DashboardView: View {
                     Label(
                         viewModel.hasConfiguredToken
                             ? lang.text("Kết nối \(viewModel.displayChargerName)", en: "Connect \(viewModel.displayChargerName)")
-                            : lang.text("Thiết lập BLE Token", en: "Set Up BLE Token"),
+                            : lang.text("Thiết lập kết nối củ sạc", en: "Set Up Charger"),
                         systemImage: viewModel.hasConfiguredToken ? "bolt.horizontal.fill" : "key.fill"
                     )
                     .font(.subheadline.weight(.semibold))
@@ -259,7 +259,7 @@ struct DashboardView: View {
                 }
                 Text(lang.text(
                     "Duy trì nguồn 4 giờ cho tai nghe, đồng hồ thông minh",
-                    en: "Keep Port A active for 4 hours for earbuds & watches"
+                    en: "Keep USB-A active for 4 hours for earbuds & watches"
                 ))
                     .font(.caption2)
                     .foregroundColor(theme.textSecondary)
@@ -299,8 +299,8 @@ struct DashboardView: View {
                     .font(.caption.weight(.bold))
                     .foregroundColor(theme.orangeStatus)
                 Text(lang.text(
-                    "Bản firmware từ 2.1.2_0079 trở lên khắc phục lỗi treo chip giao thức gây xuất áp cao bất thường. Hãy ngắt BLE ở đây và cập nhật OTA trong app Mi Home (vùng Trung Quốc).",
-                    en: "Firmware 2.1.2_0079+ fixes a protocol-chip watchdog bug. Disconnect BLE here and update OTA in the Mi Home app (China region)."
+                    "Bản firmware từ 2.1.2_0079 trở lên khắc phục lỗi treo chip giao thức gây xuất áp cao bất thường. Hãy ngắt kết nối ở đây và cập nhật trong app Mi Home (vùng Trung Quốc).",
+                    en: "Firmware 2.1.2_0079+ fixes a protocol-chip watchdog bug. Disconnect here and update in the Mi Home app (China region)."
                 ))
                     .font(.caption2)
                     .foregroundColor(theme.textSecondary)
@@ -329,8 +329,8 @@ struct DashboardView: View {
                 .font(.subheadline.weight(.semibold))
                 .foregroundColor(theme.textPrimary)
             Text(lang.text(
-                "Vào tab Thiết bị để lấy 12-byte BLE Token từ tài khoản Mi Home (vùng Trung Quốc CN) một lần duy nhất. Sau khi lưu, ứng dụng kết nối 100% offline qua Bluetooth.",
-                en: "Go to the Device tab to fetch your 12-byte BLE Token from Xiaomi Cloud (China region) once. Once saved, the app connects 100% offline over Bluetooth."
+                "Vào tab Thiết bị để đăng nhập Mi Home (vùng Trung Quốc) và lấy mã kết nối 1 lần duy nhất. Sau khi lưu, ứng dụng hoạt động hoàn toàn ngoại tuyến qua Bluetooth.",
+                en: "Go to the Device tab to sign in to Mi Home (China region) once and save your pairing key. Afterwards, the app runs 100% offline over Bluetooth."
             ))
                 .font(.caption)
                 .foregroundColor(theme.textSecondary)

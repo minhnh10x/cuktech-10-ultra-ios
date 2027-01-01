@@ -83,7 +83,7 @@ public enum ChargerPort: String, CaseIterable, Identifiable, Sendable {
         case .c1: return language.text("Cổng C1", en: "Port C1")
         case .c2: return language.text("Cổng C2", en: "Port C2")
         case .c3: return language.text("Cổng C3", en: "Port C3")
-        case .a: return language.text("Cổng A", en: "Port A")
+        case .a: return language.text("Cổng USB-A", en: "USB-A Port")
         }
     }
 

@@ -134,7 +134,7 @@ struct PowerChartView: View {
                 .frame(height: 170)
 
                 if showPerPort {
-                    HStack(spacing: 12) {
+                    HStack(spacing: 10) {
                         legendDot(ChargerPort.c1.displayName(in: lang), color: theme.portColor(.c1))
                         legendDot(ChargerPort.c2.displayName(in: lang), color: theme.portColor(.c2))
                         legendDot(ChargerPort.c3.displayName(in: lang), color: theme.portColor(.c3))
@@ -174,7 +174,10 @@ struct PowerChartView: View {
     private func legendDot(_ title: String, color: Color) -> some View {
         HStack(spacing: 4) {
             Circle().fill(color).frame(width: 7, height: 7)
-            Text(title).foregroundColor(theme.textSecondary)
+            Text(title)
+                .foregroundColor(theme.textSecondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.80)
         }
     }
 }

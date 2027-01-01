@@ -68,15 +68,12 @@ struct ControlView: View {
                                 .foregroundColor(theme.textPrimary)
                             Spacer()
                             Menu {
-                                ForEach(ScreenTimeout.allCases) { item in
-                                    Button {
-                                        viewModel.setScreenTimeout(item)
-                                    } label: {
-                                        if viewModel.state.screenSaveTime == item {
-                                            Label(item.title(in: lang), systemImage: "checkmark")
-                                        } else {
-                                            Text(item.title(in: lang))
-                                        }
+                                Picker("", selection: Binding(
+                                    get: { viewModel.state.screenSaveTime },
+                                    set: { viewModel.setScreenTimeout($0) }
+                                )) {
+                                    ForEach(ScreenTimeout.allCases) { item in
+                                        Text(item.title(in: lang)).tag(item)
                                     }
                                 }
                             } label: {
@@ -104,15 +101,12 @@ struct ControlView: View {
                                 .foregroundColor(theme.textPrimary)
                             Spacer()
                             Menu {
-                                ForEach(ScreenLanguage.allCases) { screenLang in
-                                    Button {
-                                        viewModel.setScreenLanguage(screenLang)
-                                    } label: {
-                                        if viewModel.state.screenLanguage == screenLang {
-                                            Label(screenLang.title(in: lang), systemImage: "checkmark")
-                                        } else {
-                                            Text(screenLang.title(in: lang))
-                                        }
+                                Picker("", selection: Binding(
+                                    get: { viewModel.state.screenLanguage },
+                                    set: { viewModel.setScreenLanguage($0) }
+                                )) {
+                                    ForEach(ScreenLanguage.allCases) { screenLang in
+                                        Text(screenLang.title(in: lang)).tag(screenLang)
                                     }
                                 }
                             } label: {
@@ -165,7 +159,7 @@ struct ControlView: View {
                     // 3. Compact Per-Port Fast-Charge Protocols
                     protocolSection
 
-                    // 4. Device Info, Appearance, App Language & Factory Reset
+                    // 4. Device Info, Appearance, App Language, Auto-Connect & Factory Reset
                     LiquidSectionHeader(
                         title: lang.text("Thông tin củ sạc & Tùy chọn", en: "Charger Info & Preferences"),
                         icon: "cpu"
@@ -297,15 +291,9 @@ struct ControlView: View {
                                 .foregroundColor(theme.textSecondary)
                             Spacer()
                             Menu {
-                                ForEach(AppLanguage.allCases) { option in
-                                    Button {
-                                        viewModel.appLanguage = option
-                                    } label: {
-                                        if viewModel.appLanguage == option {
-                                            Label(option.displayName, systemImage: "checkmark")
-                                        } else {
-                                            Text(option.displayName)
-                                        }
+                                Picker("", selection: $viewModel.appLanguage) {
+                                    ForEach(AppLanguage.allCases) { option in
+                                        Text(option.displayName).tag(option)
                                     }
                                 }
                             } label: {
@@ -325,7 +313,25 @@ struct ControlView: View {
                         .frame(minHeight: 46)
 
                         Divider().overlay(theme.divider)
-                        infoRow(lang.text("Model MIoT", en: "MIoT Model"), value: viewModel.state.model)
+
+                        Toggle(isOn: $viewModel.autoConnectOnLaunch) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(lang.text("Tự động kết nối khi mở app", en: "Auto-Connect on Launch"))
+                                    .font(.subheadline)
+                                    .foregroundColor(theme.textPrimary)
+                                Text(lang.text(
+                                    "Tự động kết nối củ sạc nếu khả dụng khi mở ứng dụng",
+                                    en: "Automatically connect when opening the app if nearby"
+                                ))
+                                    .font(.caption2)
+                                    .foregroundColor(theme.textSecondary)
+                            }
+                        }
+                        .tint(theme.accent)
+                        .padding(.vertical, 8)
+
+                        Divider().overlay(theme.divider)
+                        infoRow(lang.text("Mã sản phẩm", en: "Model"), value: viewModel.state.model)
                         Divider().overlay(theme.divider)
                         infoRow("Firmware", value: viewModel.state.firmwareRevision.isEmpty ? "—" : viewModel.state.firmwareRevision)
                         Divider().overlay(theme.divider)

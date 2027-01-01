@@ -108,8 +108,8 @@ struct XiaomiQRLoginSheet: View {
                             .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(theme.surfaceBorder, lineWidth: 0.8))
 
                             Toggle(lang.text(
-                                "Chỉ lọc thiết bị Cuktech (njcuk.fitting.ad1204)",
-                                en: "Only show Cuktech devices (njcuk.fitting.ad1204)"
+                                "Chỉ hiển thị củ sạc Cuktech 10 Ultra",
+                                en: "Only show Cuktech 10 Ultra chargers"
                             ), isOn: $onlyCuktech)
                                 .font(.caption)
                                 .foregroundColor(theme.textPrimary)
@@ -359,7 +359,7 @@ struct XiaomiQRLoginSheet: View {
                 Button {
                     startPasswordLoginFlow()
                 } label: {
-                    Label(lang.text("Đăng nhập & Lấy BLE Token", en: "Sign In & Fetch BLE Token"), systemImage: "key.fill")
+                    Label(lang.text("Đăng nhập & Lấy mã kết nối", en: "Sign In & Fetch Key"), systemImage: "key.fill")
                         .font(.subheadline.weight(.semibold))
                         .frame(maxWidth: .infinity)
                 }
@@ -395,7 +395,7 @@ struct XiaomiQRLoginSheet: View {
 
     private var deviceResultsView: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(lang.text("Chọn củ sạc để nhập BLE Token:", en: "Select charger to import BLE Token:"))
+            Text(lang.text("Chọn củ sạc để lưu mã kết nối:", en: "Select charger to save pairing key:"))
                 .font(.subheadline.weight(.semibold))
                 .foregroundColor(theme.textPrimary)
 
@@ -411,7 +411,7 @@ struct XiaomiQRLoginSheet: View {
                         .font(.subheadline.weight(.medium))
                         .foregroundColor(theme.textPrimary)
                     Text(lang.text(
-                        "Kiểm tra lại bạn đã chọn đúng vùng Trung Quốc (CN) và đã thêm củ sạc trong app Mi Home chưa, hoặc tắt bộ lọc 'Chỉ lọc thiết bị Cuktech'.",
+                        "Kiểm tra lại bạn đã chọn đúng vùng Trung Quốc (CN) và đã thêm củ sạc trong app Mi Home chưa, hoặc tắt bộ lọc 'Chỉ hiển thị củ sạc Cuktech 10 Ultra'.",
                         en: "Verify you selected China (CN) and paired the charger in Mi Home, or disable the Cuktech-only filter."
                     ))
                         .font(.caption)
@@ -443,7 +443,10 @@ struct XiaomiQRLoginSheet: View {
                                 Text("\(dev.model) • MAC: \(dev.mac)")
                                     .font(.caption2.monospaced())
                                     .foregroundColor(theme.textSecondary)
-                                Text("Token: \(dev.bestBLEToken.prefix(8))•••••••• (\(dev.bestBLEToken.count) hex)")
+                                Text(lang.text(
+                                    "Mã kết nối: \(dev.bestBLEToken.prefix(8))••••••••",
+                                    en: "Pairing Key: \(dev.bestBLEToken.prefix(8))••••••••"
+                                ))
                                     .font(.caption2.monospaced())
                                     .foregroundColor(theme.greenStatus)
                             }
