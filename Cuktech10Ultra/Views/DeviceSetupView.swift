@@ -10,7 +10,6 @@ struct DeviceSetupView: View {
     @State private var tokenInput: String = ""
     @State private var showTokenText: Bool = false
     @State private var showQRLoginSheet: Bool = false
-    @State private var showOfflinePairingSheet: Bool = false
     @State private var showClearConfirm: Bool = false
 
     private var lang: AppLanguage { viewModel.appLanguage }
@@ -78,23 +77,6 @@ struct DeviceSetupView: View {
                 tokenInput = viewModel.bleTokenHex
                 showQRLoginSheet = false
             }
-        }
-        .sheet(isPresented: $showOfflinePairingSheet) {
-            OfflinePairingSheet(
-                language: viewModel.appLanguage,
-                targetPeripheralUUID: UUID(uuidString: viewModel.profile.peripheralUUID),
-                targetMAC: viewModel.profile.mac.isEmpty ? nil : viewModel.profile.mac,
-                targetDisplayName: viewModel.displayChargerName,
-                onPrepareTransport: {
-                    await viewModel.prepareForOfflinePairing()
-                },
-                onSuccess: { result, shouldConnect in
-                    viewModel.importFromOfflinePairing(result, autoConnect: shouldConnect)
-                    nameInput = viewModel.displayChargerName
-                    macInput = viewModel.profile.mac
-                    tokenInput = viewModel.bleTokenHex
-                }
-            )
         }
         .alert(lang.text("Xóa thông tin kết nối?", en: "Clear Connection Info?"), isPresented: $showClearConfirm) {
             Button(lang.text("Hủy", en: "Cancel"), role: .cancel) {}
@@ -173,50 +155,6 @@ struct DeviceSetupView: View {
                         Text(lang.text(
                             "Đăng nhập 1 lần để tự lấy mã, sau đó dùng hoàn toàn ngoại tuyến",
                             en: "Sign in once to fetch your key, then run 100% offline"
-                        ))
-                            .font(.caption2)
-                            .foregroundColor(theme.textSecondary)
-                            .multilineTextAlignment(.leading)
-                    }
-                    Spacer(minLength: 4)
-                    Image(systemName: "chevron.right")
-                        .font(.caption.weight(.bold))
-                        .foregroundColor(theme.textMuted)
-                }
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-
-            Divider().overlay(theme.divider)
-
-            // Direct Offline Pairing Row (No Mi Home account required)
-            Button {
-                showOfflinePairingSheet = true
-            } label: {
-                HStack(spacing: 12) {
-                    Image(systemName: "bolt.shield.fill")
-                        .font(.system(size: 17, weight: .semibold))
-                        .foregroundColor(theme.greenStatus)
-                        .frame(width: 38, height: 38)
-                        .background(theme.greenStatus.opacity(theme.isDark ? 0.16 : 0.12), in: Circle())
-
-                    VStack(alignment: .leading, spacing: 2) {
-                        HStack(spacing: 6) {
-                            Text(lang.text("Ghép đôi trực tiếp (Không cần Mi Home)", en: "Direct Pairing (No Mi Home)"))
-                                .font(.subheadline.weight(.semibold))
-                                .foregroundColor(theme.textPrimary)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.88)
-                            Text("BETA")
-                                .font(.system(size: 9, weight: .bold))
-                                .padding(.horizontal, 5)
-                                .padding(.vertical, 1.5)
-                                .background(theme.orangeStatus.opacity(theme.isDark ? 0.24 : 0.16), in: Capsule())
-                                .foregroundColor(theme.orangeStatus)
-                        }
-                        Text(lang.text(
-                            "Tự tạo mã kết nối qua Bluetooth sau khi reset củ sạc 5 giây",
-                            en: "Pair over Bluetooth locally after a 5s charger reset"
                         ))
                             .font(.caption2)
                             .foregroundColor(theme.textSecondary)

@@ -55,22 +55,11 @@ jobs:
           SIM_DEST=$(xcrun simctl list devices available | grep -m1 -E "iPhone 16|iPhone 15|iPhone SE" | sed -E 's/.*\(([A-F0-9-]+)\).*/\1/')
           if [ -n "$SIM_DEST" ]; then
             echo "Running tests on simulator ID: $SIM_DEST"
-            rm -rf build/TestResults.xcresult
-            if ! xcodebuild test \
+            xcodebuild test \
               -project Cuktech10Ultra.xcodeproj \
               -scheme Cuktech10Ultra \
               -destination "platform=iOS Simulator,id=$SIM_DEST" \
-              -resultBundlePath build/TestResults.xcresult \
-              CODE_SIGNING_ALLOWED=NO; then
-              xcrun xcresulttool get test-results tests --path build/TestResults.xcresult 2>/dev/null || true
-              echo "=== Simulator Crash Reports ==="
-              LATEST_IPS=$(ls -t ~/Library/Logs/DiagnosticReports/Cuktech10Ultra*.ips ~/Library/Logs/DiagnosticReports/Cuktech10Ultra*.crash 2>/dev/null | head -n 1 || true)
-              if [ -n "$LATEST_IPS" ]; then
-                echo "Crash report: $LATEST_IPS"
-                python3 -c "import json,sys; raw=open(sys.argv[1]).read(); idx=raw.find('\n{'); d=json.loads(raw[idx+1:] if idx!=-1 else raw); print('Exception:', d.get('exception'), d.get('termination')); t=d.get('threads',[])[d.get('faultingThread',0)]; print('\n'.join(str(f.get('symbol', f.get('imageOffset'))) for f in t.get('frames',[])[:25]))" "$LATEST_IPS" 2>/dev/null || head -n 120 "$LATEST_IPS"
-              fi
-              exit 1
-            fi
+              CODE_SIGNING_ALLOWED=NO
           else
             echo "No matching iOS Simulator found, skipping simulator test step."
           fi
