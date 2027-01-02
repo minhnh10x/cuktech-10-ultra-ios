@@ -202,7 +202,12 @@ final class CuktechProtocolTests: XCTestCase {
     func testOfflinePairerFullHandshakeAndRejection() async throws {
         // 1. Successful end-to-end mocked BLE Standard Auth Registration handshake
         let mockSuccess = MockRegistrationBLETransport(rejectOnRegStart: false)
-        let pairer = CuktechOfflinePairer(transport: mockSuccess, handshakeTimeout: 4.0, pubKeyConfirmTimeout: 4.0)
+        let pairer = CuktechOfflinePairer(
+            transport: mockSuccess,
+            handshakeTimeout: 4.0,
+            pubKeyConfirmTimeout: 4.0,
+            verifyTimeout: 4.0
+        )
         let result = try await pairer.pair()
 
         let expectedToken = await mockSuccess.expectedDerivedTokenHex
@@ -215,7 +220,12 @@ final class CuktechProtocolTests: XCTestCase {
 
         // 2. Early rejection (12 00 00 00 on 0010) must fail fast with rejectedByCharger
         let mockReject = MockRegistrationBLETransport(rejectOnRegStart: true)
-        let rejectPairer = CuktechOfflinePairer(transport: mockReject, handshakeTimeout: 4.0, pubKeyConfirmTimeout: 4.0)
+        let rejectPairer = CuktechOfflinePairer(
+            transport: mockReject,
+            handshakeTimeout: 4.0,
+            pubKeyConfirmTimeout: 4.0,
+            verifyTimeout: 4.0
+        )
         do {
             _ = try await rejectPairer.pair()
             XCTFail("Expected rejectedByCharger error")

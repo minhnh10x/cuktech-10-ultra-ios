@@ -60,31 +60,37 @@ public actor CuktechOfflinePairer {
     private let transport: any BLETransport
     private let handshakeTimeout: TimeInterval
     private let pubKeyConfirmTimeout: TimeInterval
+    private let verifyTimeout: TimeInterval
 
     private var authChannel: ParcelChannel?
     private var authCtrlQueue = AsyncWaitQueue<Data>()
     private var earlyRejectionHex: String?
     private var logs: [String] = []
     private var cancelled = false
+    private var startTimestamp: Date = Date()
+    private var onLogCallback: (@Sendable (String) async -> Void)?
+
+    private var authDataStreamContinuation: AsyncStream<Data>.Continuation?
+    private var authCtrlStreamContinuation: AsyncStream<Data>.Continuation?
+    private var authDataConsumerTask: Task<Void, Never>?
+    private var authCtrlConsumerTask: Task<Void, Never>?
 
     public init(
         transport: any BLETransport,
         handshakeTimeout: TimeInterval = 12.0,
-        pubKeyConfirmTimeout: TimeInterval = 35.0
+        pubKeyConfirmTimeout: TimeInterval = 35.0,
+        verifyTimeout: TimeInterval = 20.0
     ) {
         self.transport = transport
         self.handshakeTimeout = handshakeTimeout
         self.pubKeyConfirmTimeout = pubKeyConfirmTimeout
+        self.verifyTimeout = verifyTimeout
     }
 
     public func cancel() async {
         cancelled = true
-        await authChannel?.cancelAll()
-        await authCtrlQueue.cancelAll(with: CancellationError())
-        await transport.disconnect()
+        await cleanupTransport()
     }
-
-    private var onLogCallback: (@Sendable (String) async -> Void)?
 
     public func pair(
         onStep: (@Sendable (OfflinePairingStep) async -> Void)? = nil,
@@ -93,6 +99,7 @@ public actor CuktechOfflinePairer {
         logs.removeAll()
         earlyRejectionHex = nil
         cancelled = false
+        startTimestamp = Date()
         authCtrlQueue = AsyncWaitQueue<Data>()
         onLogCallback = onLog
 
@@ -118,18 +125,36 @@ public actor CuktechOfflinePairer {
             }
             self.authChannel = authCh
 
-            // Subscribe to 0019 (Auth Data) and 0010 (Auth Control)
-            try await transport.startNotify(uuid: CuktechConstants.charAuthData) { [weak self] raw in
-                Task {
+            // Strict FIFO streams ensure back-to-back BLE notifications are never reordered
+            var dataContOpt: AsyncStream<Data>.Continuation?
+            let dataStream = AsyncStream<Data> { dataContOpt = $0 }
+            var ctrlContOpt: AsyncStream<Data>.Continuation?
+            let ctrlStream = AsyncStream<Data> { ctrlContOpt = $0 }
+            guard let dataCont = dataContOpt, let ctrlCont = ctrlContOpt else {
+                throw OfflinePairingError.protocolFailure(underlying: "Không thể khởi tạo hàng đợi BLE", logs: logs)
+            }
+            self.authDataStreamContinuation = dataCont
+            self.authCtrlStreamContinuation = ctrlCont
+
+            self.authDataConsumerTask = Task { [weak self] in
+                for await raw in dataStream {
                     await self?.recordLog("RX 0019: \(raw.hexString)")
                     await authCh.handleNotification(raw)
                 }
             }
-            try await transport.startNotify(uuid: CuktechConstants.charAuthCtrl) { [weak self] raw in
-                Task {
+            self.authCtrlConsumerTask = Task { [weak self] in
+                for await raw in ctrlStream {
                     await self?.recordLog("RX 0010: \(raw.hexString)")
                     await self?.handleAuthCtrlNotification(raw, onStep: onStep)
                 }
+            }
+
+            // Subscribe to 0019 (Auth Data) and 0010 (Auth Control)
+            try await transport.startNotify(uuid: CuktechConstants.charAuthData) { raw in
+                dataCont.yield(raw)
+            }
+            try await transport.startNotify(uuid: CuktechConstants.charAuthCtrl) { raw in
+                ctrlCont.yield(raw)
             }
 
             // Optional firmware revision read on 0004 for diagnostics
@@ -266,9 +291,9 @@ public actor CuktechOfflinePairer {
             )
 
             // Wait for final registration result on 0010 (ignore intermediate 0x14 confirmation prompts)
-            let verifyDeadline = Date().addingTimeInterval(20.0)
+            let verifyDeadline = Date().addingTimeInterval(verifyTimeout)
             while true {
-                let remaining = max(1.0, verifyDeadline.timeIntervalSinceNow)
+                let remaining = max(0.5, verifyDeadline.timeIntervalSinceNow)
                 let ctrlResp = try await authCtrlQueue.dequeue(timeout: remaining) {
                     MiBLEParcelError.receiveTimeout("0010")
                 }
@@ -314,7 +339,8 @@ public actor CuktechOfflinePairer {
     }
 
     private func recordLog(_ message: String) async {
-        let entry = "[\(Self.timestamp())] \(message)"
+        let elapsed = Date().timeIntervalSince(startTimestamp)
+        let entry = String(format: "[+%05.2fs] %@", elapsed, message)
         logs.append(entry)
         await onLogCallback?(entry)
     }
@@ -341,6 +367,14 @@ public actor CuktechOfflinePairer {
     }
 
     private func cleanupTransport() async {
+        authDataStreamContinuation?.finish()
+        authCtrlStreamContinuation?.finish()
+        authDataStreamContinuation = nil
+        authCtrlStreamContinuation = nil
+        authDataConsumerTask?.cancel()
+        authCtrlConsumerTask?.cancel()
+        authDataConsumerTask = nil
+        authCtrlConsumerTask = nil
         await authChannel?.cancelAll()
         await authCtrlQueue.cancelAll(with: BLETransportError.disconnected)
         await transport.stopNotify(uuid: CuktechConstants.charAuthCtrl)
@@ -351,11 +385,5 @@ public actor CuktechOfflinePairer {
     private static func extractASCII(_ data: Data) -> String {
         let filtered = data.filter { $0 >= 0x20 && $0 <= 0x7E }
         return String(decoding: filtered, as: UTF8.self)
-    }
-
-    private static func timestamp() -> String {
-        let f = DateFormatter()
-        f.dateFormat = "HH:mm:ss.SSS"
-        return f.string(from: Date())
     }
 }
