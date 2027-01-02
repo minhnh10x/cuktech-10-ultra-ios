@@ -63,6 +63,12 @@ jobs:
               -resultBundlePath build/TestResults.xcresult \
               CODE_SIGNING_ALLOWED=NO; then
               xcrun xcresulttool get test-results tests --path build/TestResults.xcresult 2>/dev/null || true
+              echo "=== Simulator Crash Reports ==="
+              LATEST_IPS=$(ls -t ~/Library/Logs/DiagnosticReports/Cuktech10Ultra*.ips ~/Library/Logs/DiagnosticReports/Cuktech10Ultra*.crash 2>/dev/null | head -n 1 || true)
+              if [ -n "$LATEST_IPS" ]; then
+                echo "Crash report: $LATEST_IPS"
+                python3 -c "import json,sys; raw=open(sys.argv[1]).read(); idx=raw.find('\n{'); d=json.loads(raw[idx+1:] if idx!=-1 else raw); print('Exception:', d.get('exception'), d.get('termination')); t=d.get('threads',[])[d.get('faultingThread',0)]; print('\n'.join(str(f.get('symbol', f.get('imageOffset'))) for f in t.get('frames',[])[:25]))" "$LATEST_IPS" 2>/dev/null || head -n 120 "$LATEST_IPS"
+              fi
               exit 1
             fi
           else

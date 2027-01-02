@@ -199,44 +199,53 @@ final class CuktechProtocolTests: XCTestCase {
         XCTAssertEqual(String(decoding: generatedDID[1..<7], as: UTF8.self), "blt.3.")
     }
 
-    func testOfflinePairerFullHandshakeAndRejection() async throws {
-        // 1. Successful end-to-end mocked BLE Standard Auth Registration handshake
-        let mockSuccess = MockRegistrationBLETransport(rejectOnRegStart: false)
-        let pairer = CuktechOfflinePairer(
-            transport: mockSuccess,
-            handshakeTimeout: 4.0,
-            pubKeyConfirmTimeout: 4.0,
-            verifyTimeout: 4.0
-        )
-        let result = try await pairer.pair()
+    func testOfflinePairerFullHandshakeAndRejection() {
+        let exp = expectation(description: "Offline pairing handshake and rejection")
+        Task {
+            do {
+                // 1. Successful end-to-end mocked BLE Standard Auth Registration handshake
+                let mockSuccess = MockRegistrationBLETransport(rejectOnRegStart: false)
+                let pairer = CuktechOfflinePairer(
+                    transport: mockSuccess,
+                    handshakeTimeout: 4.0,
+                    pubKeyConfirmTimeout: 4.0,
+                    verifyTimeout: 4.0
+                )
+                let result = try await pairer.pair()
 
-        let expectedToken = await mockSuccess.expectedDerivedTokenHex
-        XCTAssertEqual(result.tokenHex, expectedToken)
-        XCTAssertEqual(result.tokenHex.count, 24)
-        XCTAssertEqual(result.mac, "AA:BB:CC:DD:EE:FF")
-        XCTAssertEqual(result.firmwareRevision, "2.1.2_0079")
-        XCTAssertTrue(result.didString.hasPrefix("blt.3."))
-        XCTAssertFalse(result.logs.isEmpty)
+                let expectedToken = await mockSuccess.expectedDerivedTokenHex
+                XCTAssertEqual(result.tokenHex, expectedToken)
+                XCTAssertEqual(result.tokenHex.count, 24)
+                XCTAssertEqual(result.mac, "AA:BB:CC:DD:EE:FF")
+                XCTAssertEqual(result.firmwareRevision, "2.1.2_0079")
+                XCTAssertTrue(result.didString.hasPrefix("blt.3."))
+                XCTAssertFalse(result.logs.isEmpty)
 
-        // 2. Early rejection (12 00 00 00 on 0010) must fail fast with rejectedByCharger
-        let mockReject = MockRegistrationBLETransport(rejectOnRegStart: true)
-        let rejectPairer = CuktechOfflinePairer(
-            transport: mockReject,
-            handshakeTimeout: 4.0,
-            pubKeyConfirmTimeout: 4.0,
-            verifyTimeout: 4.0
-        )
-        do {
-            _ = try await rejectPairer.pair()
-            XCTFail("Expected rejectedByCharger error")
-        } catch let err as OfflinePairingError {
-            if case .rejectedByCharger(let hex, let logs) = err {
-                XCTAssertEqual(hex, "12000000")
-                XCTAssertFalse(logs.isEmpty)
-            } else {
-                XCTFail("Unexpected OfflinePairingError: \(err)")
+                // 2. Early rejection (12 00 00 00 on 0010) must fail fast with rejectedByCharger
+                let mockReject = MockRegistrationBLETransport(rejectOnRegStart: true)
+                let rejectPairer = CuktechOfflinePairer(
+                    transport: mockReject,
+                    handshakeTimeout: 4.0,
+                    pubKeyConfirmTimeout: 4.0,
+                    verifyTimeout: 4.0
+                )
+                do {
+                    _ = try await rejectPairer.pair()
+                    XCTFail("Expected rejectedByCharger error")
+                } catch let err as OfflinePairingError {
+                    if case .rejectedByCharger(let hex, let logs) = err {
+                        XCTAssertEqual(hex, "12000000")
+                        XCTAssertFalse(logs.isEmpty)
+                    } else {
+                        XCTFail("Unexpected OfflinePairingError: \(err)")
+                    }
+                }
+            } catch {
+                XCTFail("Unexpected error in offline pairer test: \(error)")
             }
+            exp.fulfill()
         }
+        wait(for: [exp], timeout: 15.0)
     }
 }
 
