@@ -16,12 +16,21 @@ public enum CuktechConstants {
     public static let charSpecNotify = "0000001B-0000-1000-8000-00805F9B34FB"
 
     // Standard Auth control bytes on 0010
+    public static let authCmdGetInfo = Data([0xA2, 0x00, 0x00, 0x00])
+    public static let authCmdRegStart = Data([0x15, 0x00, 0x00, 0x00])
+    public static let authCmdRegVerify = Data([0x13, 0x00, 0x00, 0x00])
+    public static let authRspRegOKPrefix: UInt8 = 0x11
+    public static let authRspRegFailPrefix: UInt8 = 0x12
+    public static let authRspRegConfirmPrefix: UInt8 = 0x14
     public static let authCmdLoginStart = Data([0x24, 0x00, 0x00, 0x00])
     public static let authRspLoginOKPrefix: UInt8 = 0x21
     public static let authRspLoginFailPrefix: UInt8 = 0x23
 
     // Parcel types
     public static let parcelTypeSpec: UInt8 = 0x00
+    public static let parcelTypeRegInfo: UInt8 = 0x00
+    public static let parcelTypeRegDID: UInt8 = 0x00
+    public static let parcelTypeRegPubKey: UInt8 = 0x03
     public static let parcelTypeAppConfirm: UInt8 = 0x0A
     public static let parcelTypeAppRand: UInt8 = 0x0B
     public static let parcelTypeDevConfirm: UInt8 = 0x0C

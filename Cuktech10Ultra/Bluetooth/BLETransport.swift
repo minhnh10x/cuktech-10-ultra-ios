@@ -62,6 +62,7 @@ public enum BLETransportError: Error, LocalizedError {
 public protocol BLETransport: AnyObject, Sendable {
     var isConnected: Bool { get async }
     var resolvedPeripheralID: UUID? { get async }
+    var resolvedMAC: String? { get async }
     func setDisconnectHandler(_ handler: (@Sendable () async -> Void)?) async
     func connect() async throws
     func disconnect() async
@@ -69,6 +70,10 @@ public protocol BLETransport: AnyObject, Sendable {
     func writeCharacteristic(uuid: String, data: Data, withResponse: Bool) async throws
     func startNotify(uuid: String, handler: @escaping @Sendable (Data) -> Void) async throws
     func stopNotify(uuid: String) async
+}
+
+public extension BLETransport {
+    var resolvedMAC: String? { get async { nil } }
 }
 
 // MARK: - CoreBluetooth Manager & Transport
@@ -278,12 +283,14 @@ public final class CoreBluetoothTransport: NSObject, BLETransport, @unchecked Se
     private var disconnectHandler: (@Sendable () async -> Void)?
 
     private var _resolvedID: UUID?
+    private var _resolvedMAC: String?
     private var _connected = false
 
     // One-shot continuations guarded on `queue`
     private var powerOnContinuation: CheckedContinuation<Void, Error>?
     private var scanContinuation: CheckedContinuation<CBPeripheral, Error>?
     private var fallbackCandidate: CBPeripheral?
+    private var fallbackMAC: String?
     private var connectContinuation: CheckedContinuation<Void, Error>?
     private var discoverServicesContinuation: CheckedContinuation<CBService, Error>?
     private var discoverCharsContinuation: CheckedContinuation<Void, Error>?
@@ -298,6 +305,7 @@ public final class CoreBluetoothTransport: NSObject, BLETransport, @unchecked Se
         self.targetMAC = mac.flatMap { $0.isEmpty ? nil : CuktechCodec.normalizeMAC($0) }
         self.scanTimeout = scanTimeout
         self._resolvedID = peripheralID
+        self._resolvedMAC = self.targetMAC
         super.init()
         self.centralManager = CBCentralManager(delegate: self, queue: queue)
     }
@@ -311,6 +319,12 @@ public final class CoreBluetoothTransport: NSObject, BLETransport, @unchecked Se
     public var resolvedPeripheralID: UUID? {
         get async {
             queue.sync { _resolvedID }
+        }
+    }
+
+    public var resolvedMAC: String? {
+        get async {
+            queue.sync { _resolvedMAC }
         }
     }
 
@@ -495,6 +509,7 @@ public final class CoreBluetoothTransport: NSObject, BLETransport, @unchecked Se
 
                 // Step 2: Active BLE scan matching UUID, MiBeacon MAC, or PDID 0x660E
                 self.fallbackCandidate = nil
+                self.fallbackMAC = nil
                 self.scanContinuation = continuation
                 self.centralManager.scanForPeripherals(
                     withServices: nil,
@@ -507,6 +522,7 @@ public final class CoreBluetoothTransport: NSObject, BLETransport, @unchecked Se
                     self.centralManager.stopScan()
                     if let fallback = self.fallbackCandidate {
                         self._resolvedID = fallback.identifier
+                        if let mac = self.fallbackMAC { self._resolvedMAC = mac }
                         pending.resume(returning: fallback)
                     } else {
                         pending.resume(throwing: BLETransportError.deviceNotFound)
@@ -619,23 +635,27 @@ extension CoreBluetoothTransport: CBCentralManagerDelegate, CBPeripheralDelegate
     ) {
         guard let pending = scanContinuation else { return }
 
+        let serviceData = advertisementData[CBAdvertisementDataServiceDataKey] as? [CBUUID: Data]
+        let fe95Data = serviceData?[Self.fe95UUID]
+        let beacon = fe95Data.flatMap { CuktechCodec.parseMiBeaconFE95($0) }
+
         if let targetID = targetPeripheralID, peripheral.identifier == targetID {
             scanContinuation = nil
             central.stopScan()
             _resolvedID = peripheral.identifier
+            if let foundMAC = beacon?.mac {
+                _resolvedMAC = CuktechCodec.normalizeMAC(foundMAC)
+            }
             pending.resume(returning: peripheral)
             return
         }
-
-        let serviceData = advertisementData[CBAdvertisementDataServiceDataKey] as? [CBUUID: Data]
-        let fe95Data = serviceData?[Self.fe95UUID]
-        let beacon = fe95Data.flatMap { CuktechCodec.parseMiBeaconFE95($0) }
 
         if let expectedMAC = targetMAC, let foundMAC = beacon?.mac,
            CuktechCodec.normalizeMAC(foundMAC) == expectedMAC {
             scanContinuation = nil
             central.stopScan()
             _resolvedID = peripheral.identifier
+            _resolvedMAC = expectedMAC
             pending.resume(returning: peripheral)
             return
         }
@@ -649,13 +669,16 @@ extension CoreBluetoothTransport: CBCentralManagerDelegate, CBPeripheralDelegate
             || advName.contains("cuktech")
 
         if isCuktech {
+            let normalizedMAC = beacon?.mac.map { CuktechCodec.normalizeMAC($0) }
             if targetPeripheralID == nil && targetMAC == nil {
                 scanContinuation = nil
                 central.stopScan()
                 _resolvedID = peripheral.identifier
+                if let normalizedMAC { _resolvedMAC = normalizedMAC }
                 pending.resume(returning: peripheral)
             } else {
                 fallbackCandidate = peripheral
+                if let normalizedMAC { fallbackMAC = normalizedMAC }
             }
         }
     }

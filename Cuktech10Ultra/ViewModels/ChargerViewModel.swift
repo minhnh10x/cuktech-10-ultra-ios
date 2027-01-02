@@ -144,6 +144,33 @@ public final class ChargerViewModel: ObservableObject {
         )
     }
 
+    public func prepareForOfflinePairing() async {
+        stopScan()
+        connectionCancelled = true
+        connectTask?.cancel()
+        connectTask = nil
+        foregroundCheckTask?.cancel()
+        foregroundCheckTask = nil
+        await disconnectInternal()
+        phase = .disconnected
+    }
+
+    public func importFromOfflinePairing(_ result: OfflinePairingResult, autoConnect: Bool) {
+        let resolvedMAC = result.mac ?? profile.mac
+        let resolvedUUID = result.peripheralUUID?.uuidString ?? profile.peripheralUUID
+        saveCredentials(
+            name: displayChargerName,
+            mac: resolvedMAC,
+            token: result.tokenHex,
+            peripheralUUID: resolvedUUID,
+            model: profile.model,
+            silent: autoConnect
+        )
+        if autoConnect {
+            connectRealDevice(isAuto: false)
+        }
+    }
+
     public func clearSavedCredentials() {
         ChargerStorage.shared.clearProfile()
         ChargerStorage.shared.deleteBLEToken()

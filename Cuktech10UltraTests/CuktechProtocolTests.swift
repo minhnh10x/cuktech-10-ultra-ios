@@ -1,3 +1,4 @@
+import CryptoKit
 import XCTest
 @testable import Cuktech10Ultra
 
@@ -159,5 +160,203 @@ final class CuktechProtocolTests: XCTestCase {
         let enc = XiaomiCloudClient.rc4Crypt(key: rc4Key, data: msg)
         let dec = XiaomiCloudClient.rc4Crypt(key: rc4Key, data: enc)
         XCTAssertEqual(dec, msg)
+    }
+
+    func testStandardAuthRegistrationCryptoGoldenVectors() throws {
+        // Golden vector verified against Python cryptography.hazmat HKDF-SHA256("mible-setup-info", salt=None)
+        let sharedSecret = Data(hexString: "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff")!
+        let setupKeys = StandardAuthCrypto.deriveSetupKeys(sharedSecret: sharedSecret)
+        XCTAssertEqual(setupKeys.tokenHex, "a0ae1bada7c7320f8e0f7167")
+        XCTAssertEqual(setupKeys.bindKeyHex, "2947c3dccf0b407c2ad1b17facc1cc95")
+        XCTAssertEqual(setupKeys.aKey.hexString, "5c87471190a6004c30bda06d4054634f")
+
+        // Golden vector verified against Python cryptography AESCCM(tag_length=4) & TelinkFlasher SJCL
+        let aKey = Data(hexString: "6dbe8f8c87d58e61c2ec29321f42e9ff")!
+        let didPT = Data(hexString: "00626c742e332e3132397649356b744455415443")!
+        let encryptedDID = try StandardAuthCrypto.encryptRegistrationDID(didPayload: didPT, aKey: aKey)
+        XCTAssertEqual(encryptedDID.hexString, "a2bbe65fcc7d13a8aeef2309055c3e2d24cd2f07bd2265cc")
+
+        // ECDH P-256 symmetry for both 64-byte raw (X||Y) and 65-byte X9.63 (04||X||Y)
+        let appKey = StandardAuthCrypto.generateRegistrationKeyPair()
+        let devKey = StandardAuthCrypto.generateRegistrationKeyPair()
+        XCTAssertEqual(appKey.publicKey.rawRepresentation.count, 64)
+
+        let secretApp = try StandardAuthCrypto.computeRegistrationSharedSecret(
+            privateKey: appKey,
+            remotePublicKeyData: devKey.publicKey.rawRepresentation
+        )
+        let secretDev = try StandardAuthCrypto.computeRegistrationSharedSecret(
+            privateKey: devKey,
+            remotePublicKeyData: appKey.publicKey.x963Representation
+        )
+        XCTAssertEqual(secretApp, secretDev)
+        XCTAssertEqual(StandardAuthCrypto.deriveSetupKeys(sharedSecret: secretApp), StandardAuthCrypto.deriveSetupKeys(sharedSecret: secretDev))
+
+        // Generated offline DID payload structure: 0x00 + "blt.3." + 13 alphanumeric chars = 20B
+        let generatedDID = try StandardAuthCrypto.generateOfflineDIDPayload()
+        XCTAssertEqual(generatedDID.count, 20)
+        XCTAssertEqual(generatedDID[0], 0x00)
+        XCTAssertEqual(String(decoding: generatedDID[1..<7], as: UTF8.self), "blt.3.")
+    }
+
+    func testOfflinePairerFullHandshakeAndRejection() async throws {
+        // 1. Successful end-to-end mocked BLE Standard Auth Registration handshake
+        let mockSuccess = MockRegistrationBLETransport(rejectOnRegStart: false)
+        let pairer = CuktechOfflinePairer(transport: mockSuccess, handshakeTimeout: 4.0, pubKeyConfirmTimeout: 4.0)
+        let result = try await pairer.pair()
+
+        let expectedToken = await mockSuccess.expectedDerivedTokenHex
+        XCTAssertEqual(result.tokenHex, expectedToken)
+        XCTAssertEqual(result.tokenHex.count, 24)
+        XCTAssertEqual(result.mac, "AA:BB:CC:DD:EE:FF")
+        XCTAssertEqual(result.firmwareRevision, "2.1.2_0079")
+        XCTAssertTrue(result.didString.hasPrefix("blt.3."))
+        XCTAssertFalse(result.logs.isEmpty)
+
+        // 2. Early rejection (12 00 00 00 on 0010) must fail fast with rejectedByCharger
+        let mockReject = MockRegistrationBLETransport(rejectOnRegStart: true)
+        let rejectPairer = CuktechOfflinePairer(transport: mockReject, handshakeTimeout: 4.0, pubKeyConfirmTimeout: 4.0)
+        do {
+            _ = try await rejectPairer.pair()
+            XCTFail("Expected rejectedByCharger error")
+        } catch let err as OfflinePairingError {
+            if case .rejectedByCharger(let hex, let logs) = err {
+                XCTAssertEqual(hex, "12000000")
+                XCTAssertFalse(logs.isEmpty)
+            } else {
+                XCTFail("Unexpected OfflinePairingError: \(err)")
+            }
+        }
+    }
+}
+
+/// In-memory BLETransport simulating a CUKTECH 10 Ultra charger executing MiBLE Standard Auth Registration (`0010`/`0019`).
+private actor MockRegistrationBLETransport: BLETransport {
+    private let rejectOnRegStart: Bool
+    private let devKeyPair = StandardAuthCrypto.generateRegistrationKeyPair()
+    private var _connected = false
+    private let mockID = UUID()
+    private var notifyHandlers: [String: @Sendable (Data) -> Void] = [:]
+    private let inboundAssembler = ParcelAssembler()
+    private var derivedSetupKeys: MiBLESetupKeys?
+    private var didDecryptedOK = false
+    private var pendingOutboundFrames: [Data] = []
+
+    var expectedDerivedTokenHex: String? { derivedSetupKeys?.tokenHex }
+
+    init(rejectOnRegStart: Bool) {
+        self.rejectOnRegStart = rejectOnRegStart
+    }
+
+    var isConnected: Bool { _connected }
+    var resolvedPeripheralID: UUID? { mockID }
+    var resolvedMAC: String? { "AA:BB:CC:DD:EE:FF" }
+
+    func setDisconnectHandler(_ handler: (@Sendable () async -> Void)?) async {}
+
+    func connect() async throws {
+        _connected = true
+    }
+
+    func disconnect() async {
+        _connected = false
+    }
+
+    func readCharacteristic(uuid: String) async throws -> Data {
+        if uuid.uppercased() == CuktechConstants.charFirmware.uppercased() {
+            return Data("2.1.2_0079".utf8)
+        }
+        return Data()
+    }
+
+    func startNotify(uuid: String, handler: @escaping @Sendable (Data) -> Void) async throws {
+        notifyHandlers[uuid.uppercased()] = handler
+    }
+
+    func stopNotify(uuid: String) async {
+        notifyHandlers.removeValue(forKey: uuid.uppercased())
+    }
+
+    func writeCharacteristic(uuid: String, data: Data, withResponse: Bool) async throws {
+        let key = uuid.uppercased()
+        if key == CuktechConstants.charAuthCtrl.uppercased() {
+            await handleCtrlWrite(data)
+        } else if key == CuktechConstants.charAuthData.uppercased() {
+            await handleDataWrite(data)
+        }
+    }
+
+    private func emit(uuid: String, data: Data) {
+        if let handler = notifyHandlers[uuid.uppercased()] {
+            handler(data)
+        }
+    }
+
+    private func sendParcelToApp(dataType: UInt8, payload: Data) {
+        let frames = MiBLEParcelCodec.splitFrames(payload: payload, dmtu: 18)
+        pendingOutboundFrames = frames
+        let start = MiBLEParcelCodec.encodeCmdStart(dataType: dataType, totalFrames: UInt16(frames.count))
+        emit(uuid: CuktechConstants.charAuthData, data: start)
+    }
+
+    private func handleCtrlWrite(_ data: Data) async {
+        if data == CuktechConstants.authCmdGetInfo {
+            // Unbound charger responds with 4-byte capability header (01 00 00 00) on parcel 0x00
+            sendParcelToApp(dataType: CuktechConstants.parcelTypeRegInfo, payload: Data([0x01, 0x00, 0x00, 0x00]))
+        } else if data == CuktechConstants.authCmdRegStart {
+            if rejectOnRegStart {
+                emit(uuid: CuktechConstants.charAuthCtrl, data: Data([0x12, 0x00, 0x00, 0x00]))
+            }
+        } else if data == CuktechConstants.authCmdRegVerify {
+            let rsp: Data = didDecryptedOK ? Data([0x11, 0x00, 0x00, 0x00]) : Data([0x12, 0x00, 0x00, 0x00])
+            emit(uuid: CuktechConstants.charAuthCtrl, data: rsp)
+        }
+    }
+
+    private func handleDataWrite(_ data: Data) async {
+        // App ACK ready -> flush queued frames from charger to app
+        if data == MiBLEParcelCodec.ackReady {
+            let frames = pendingOutboundFrames
+            pendingOutboundFrames = []
+            for frame in frames {
+                emit(uuid: CuktechConstants.charAuthData, data: frame)
+            }
+            return
+        }
+        if data == MiBLEParcelCodec.ackSuccess {
+            return
+        }
+
+        if let (ack, parcel) = try? inboundAssembler.feed(data) {
+            if let ack {
+                emit(uuid: CuktechConstants.charAuthData, data: ack)
+            }
+            if let parcel {
+                if parcel.dataType == CuktechConstants.parcelTypeRegPubKey {
+                    if let shared = try? StandardAuthCrypto.computeRegistrationSharedSecret(
+                        privateKey: devKeyPair,
+                        remotePublicKeyData: parcel.payload
+                    ) {
+                        derivedSetupKeys = StandardAuthCrypto.deriveSetupKeys(sharedSecret: shared)
+                        sendParcelToApp(
+                            dataType: CuktechConstants.parcelTypeRegPubKey,
+                            payload: devKeyPair.publicKey.rawRepresentation
+                        )
+                    }
+                } else if parcel.dataType == CuktechConstants.parcelTypeRegDID, let keys = derivedSetupKeys {
+                    if let ccm = try? AES128CCM(key: keys.aKey, tagLength: 4),
+                       let pt = try? ccm.decrypt(
+                           nonce: StandardAuthCrypto.setupDIDNonce,
+                           ciphertextWithTag: parcel.payload,
+                           aad: StandardAuthCrypto.setupDIDAAD
+                       ),
+                       pt.count >= 7,
+                       pt[0] == 0x00,
+                       String(decoding: pt[1..<7], as: UTF8.self) == "blt.3." {
+                        didDecryptedOK = true
+                    }
+                }
+            }
+        }
     }
 }
