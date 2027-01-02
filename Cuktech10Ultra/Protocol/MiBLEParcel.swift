@@ -68,6 +68,7 @@ public enum MiBLEParcelCodec {
 
     /// Split payload into 1-based sequence-numbered frames: `<seq:u16_LE> <chunk>`.
     public static func splitFrames(payload: Data, dmtu: Int = defaultDMTU) -> [Data] {
+        let payload = Data(payload)
         let step = max(1, dmtu)
         if payload.isEmpty {
             var seq = UInt16(1).littleEndian

@@ -211,7 +211,7 @@ public actor CuktechOfflinePairer {
             try checkNotCancelled()
             await onStep?(.startingECDH)
             let keyPair = StandardAuthCrypto.generateRegistrationKeyPair()
-            let ownPubKey64 = keyPair.publicKey.rawRepresentation
+            let ownPubKey64 = Data(keyPair.publicKey.rawRepresentation)
             await recordLog("Generated local ECDH P-256 pubkey (\(ownPubKey64.count)B)")
 
             await recordLog("TX 0010 (CMD_REG_START): \(CuktechConstants.authCmdRegStart.hexString)")
